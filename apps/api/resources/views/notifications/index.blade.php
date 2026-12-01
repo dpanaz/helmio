@@ -16,7 +16,7 @@
                 </p>
             </div>
 
-            @if ($unreadCount > 0)
+            @if ($unreadCount > 0 && ! ($customerPreviewActive ?? false))
                 <form
                     method="POST"
                     action="{{ route('notifications.read-all') }}"
@@ -624,56 +624,67 @@
                                 <div
                                     class="flex shrink-0 flex-wrap gap-2 lg:justify-end"
                                 >
-                                    <form
-                                        method="POST"
-                                        action="{{ route(
-                                            'notifications.read',
-                                            $notification
-                                        ) }}"
-                                    >
-                                        @csrf
-                                        @method('PATCH')
-
-                                        <button
-                                            type="submit"
-                                            class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
-                                        >
-                                            {{ $data['action_label']
-                                                ?? 'Review' }}
-
-                                            <svg
-                                                class="h-4 w-4"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                                stroke-width="2"
+                                    @if ($customerPreviewActive ?? false)
+                                        @if (! empty($data['action_url']))
+                                            <a
+                                                href="{{ $data['action_url'] }}"
+                                                class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
                                             >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    d="m9 18 6-6-6-6"
-                                                />
-                                            </svg>
-                                        </button>
-                                    </form>
-
-                                    <form
-                                        method="POST"
-                                        action="{{ route(
-                                            'notifications.destroy',
-                                            $notification
-                                        ) }}"
-                                    >
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button
-                                            type="submit"
-                                            class="inline-flex items-center justify-center rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:border-red-500/40 hover:bg-red-500/[0.05] hover:text-red-300"
+                                                {{ $data['action_label'] ?? 'Review' }}
+                                            </a>
+                                        @endif
+                                    @else
+                                        <form
+                                            method="POST"
+                                            action="{{ route(
+                                                'notifications.read',
+                                                $notification
+                                            ) }}"
                                         >
-                                            Remove
-                                        </button>
-                                    </form>
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <button
+                                                type="submit"
+                                                class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
+                                            >
+                                                {{ $data['action_label']
+                                                    ?? 'Review' }}
+
+                                                <svg
+                                                    class="h-4 w-4"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        d="m9 18 6-6-6-6"
+                                                    />
+                                                </svg>
+                                            </button>
+                                        </form>
+
+                                        <form
+                                            method="POST"
+                                            action="{{ route(
+                                                'notifications.destroy',
+                                                $notification
+                                            ) }}"
+                                        >
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button
+                                                type="submit"
+                                                class="inline-flex items-center justify-center rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:border-red-500/40 hover:bg-red-500/[0.05] hover:text-red-300"
+                                            >
+                                                Remove
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </div>
                         </article>
