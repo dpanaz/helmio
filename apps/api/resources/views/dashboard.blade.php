@@ -26,8 +26,11 @@
         .helmio-score-dial {
             animation: helmio-dial-reveal 650ms ease-out both;
         }
+        .helmio-allocation-donut {
+            animation: helmio-dial-reveal 650ms ease-out both;
+        }
         @media (prefers-reduced-motion: reduce) {
-            .helmio-category-graph, .helmio-score-dial, .helmio-score-progress { animation: none; }
+            .helmio-category-graph, .helmio-score-dial, .helmio-score-progress, .helmio-allocation-donut { animation: none; }
         }
     </style>
     <div class="bg-[#080d18] min-h-screen py-8">
@@ -199,7 +202,6 @@
                 </div>
             </section>
 
-            @php $mix = collect($diversificationOverview['mix'] ?? []); @endphp
             <section aria-label="Diversification overview" class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-lg sm:p-8">
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <div>
@@ -208,47 +210,7 @@
                     </div>
                     <a href="{{ route('analytics.diversification') }}" class="text-sm font-medium text-blue-300 hover:underline">Full diversification →</a>
                 </div>
-                @if ($diversificationOverview['available'] ?? false)
-                    <p class="mt-4 text-sm leading-6 text-slate-200">{{ $diversificationOverview['takeaway'] }}</p>
-                    <div class="mt-5 grid gap-6 lg:grid-cols-3">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Asset mix</p>
-                            <div class="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-800">
-                                @foreach ($mix as $slice)
-                                    <div class="h-full" style="width: {{ round(($slice['weight'] ?? 0) * 100, 2) }}%; background: hsl({{ ($loop->index * 48) % 360 }} 70% 55%)" title="{{ $slice['label'] }}"></div>
-                                @endforeach
-                            </div>
-                            <ul class="mt-3 space-y-1 text-sm text-slate-300">
-                                @foreach ($mix->take(5) as $slice)
-                                    <li class="flex justify-between gap-3"><span>{{ $slice['label'] }}</span><span class="tabular-nums text-slate-400">{{ round(($slice['weight'] ?? 0) * 100) }}%</span></li>
-                                @endforeach
-                            </ul>
-                        </div>
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Largest positions</p>
-                            <ul class="mt-3 space-y-2 text-sm text-slate-200">
-                                @foreach ($diversificationOverview['concentrations'] ?? [] as $position)
-                                    <li class="flex justify-between gap-3"><span class="truncate">{{ $position['name'] }}</span><span class="tabular-nums text-slate-400">{{ round(($position['weight'] ?? 0) * 100) }}%</span></li>
-                                @endforeach
-                            </ul>
-                        </div>
-                        <div class="space-y-3 text-sm text-slate-300">
-                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Sector and geography</p>
-                            @if (! empty($diversificationOverview['top_sector']))
-                                <p>Largest sector: {{ $diversificationOverview['top_sector']['label'] }} · {{ round($diversificationOverview['top_sector']['weight'] * 100) }}%</p>
-                            @else
-                                <p>Sector data is not on file for these holdings.</p>
-                            @endif
-                            @if ($diversificationOverview['geography_available'] ?? false)
-                                <p>Largest geography we can see: {{ $diversificationOverview['geography']['label'] }} · {{ round($diversificationOverview['geography']['weight'] * 100) }}%</p>
-                            @else
-                                <p>Geography is not reported for these holdings.</p>
-                            @endif
-                        </div>
-                    </div>
-                @else
-                    <p class="mt-4 text-sm text-slate-400">{{ $diversificationOverview['takeaway'] ?? 'Diversification will appear after holdings are imported.' }}</p>
-                @endif
+                @include('dashboard.partials.diversification-chart')
             </section>
 
             <section aria-label="Questions for your advisor" class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-lg sm:p-8">

@@ -152,10 +152,58 @@ class DashboardHoldingsCostFeedbackTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Diversification at a glance')
+            ->assertSee('data-testid="allocation-donut"', false)
+            ->assertSee('Top weight')
+            ->assertSee('78%')
+            ->assertSee('Us Equity')
+            ->assertSee('International')
+            ->assertSee('2 holdings')
+            ->assertSee('Largest allocation is Us Equity at 78%')
             ->assertSee('Top 3 questions to ask your advisor')
             ->assertSee('AAPL is about')
             ->assertSee('Largest sector: Technology')
             ->assertSee(route('ask-helmio.create'), false);
+    }
+
+    public function test_diversification_chart_explains_an_empty_portfolio(): void
+    {
+        $user = $this->customer();
+        $this->account($user, 'Empty brokerage', 0);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Diversification at a glance')
+            ->assertSee('data-testid="allocation-donut-empty"', false)
+            ->assertSee('No mix yet')
+            ->assertSee('Connect holdings to see how the portfolio is spread across asset classes.')
+            ->assertSee('No asset allocation is available yet.');
+    }
+
+    public function test_unclassified_holdings_are_labeled_instead_of_left_blank(): void
+    {
+        $user = $this->customer();
+        $account = $this->account($user, 'Taxable', 1000);
+        $security = Security::query()->create([
+            'symbol' => 'XYZ',
+            'name' => 'Unclassified position',
+            'security_type' => 'option',
+        ]);
+        $account->holdings()->create([
+            'security_id' => $security->id,
+            'quantity' => 1,
+            'price' => 1000,
+            'market_value' => 1000,
+            'as_of_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Other')
+            ->assertSee('#94a3b8', false)
+            ->assertSee('Sector data is not on file for these holdings.')
+            ->assertSee('Geography is not reported for these holdings.');
     }
 
     public function test_questions_use_review_priorities_when_the_insight_is_current(): void
