@@ -847,9 +847,18 @@ class BrokerageConnectionController extends Controller
         Request $request,
         string $message,
     ): RedirectResponse {
+        $isOnboarding = $this->isOnboarding($request);
         $request->session()->forget('brokerage_onboarding');
 
-        return redirect()->route('onboarding.accounts')->with('success', $message);
+        if ($isOnboarding) {
+            return redirect()
+                ->route('onboarding.accounts')
+                ->with('success', $message);
+        }
+
+        return redirect()
+            ->route('brokerage-connections.index')
+            ->with('success', $message);
     }
 
     private function redirectAfterFailure(
