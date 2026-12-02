@@ -28,8 +28,9 @@ class OnboardingAccountProfileController extends Controller
                 ? response()->json(['next_url' => route('onboarding.index')])
                 : redirect()->route('onboarding.index');
         }
-        if ($total === 0 && ! $user->brokerageConnections()->whereNotIn('status', ['disabled', 'disconnected', 'failed'])->exists()) {
-            return redirect()->route('onboarding.connect');
+        if ($total === 0 && ! $onboarding->hasSyncingConnection($user)) {
+            return redirect()->route('onboarding.connect')
+                ->with('onboarding_notice', 'No account was linked. You can try the secure portal again, or upload a statement.');
         }
         if ($request->expectsJson()) {
             return response()->json(['next_url' => $total > 0 ? route('onboarding.accounts') : null]);

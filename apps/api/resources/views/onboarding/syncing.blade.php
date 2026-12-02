@@ -1,8 +1,12 @@
-<x-app-layout>
-    <x-slot name="header"><h2 class="text-2xl font-semibold text-white">Preparing your review</h2></x-slot>
-    <div class="bg-slate-950 py-8">
+@extends('layouts.onboarding')
+
+@section('title', 'Preparing your review')
+
+@section('content')
+    @include('onboarding.partials.steps', ['current' => 4])
+    <div class="bg-slate-950">
         <section x-data="reviewPreparation(@js($preparation), @js(route('onboarding.status')), @js(route('onboarding.complete')))" class="mx-auto max-w-3xl rounded-3xl border border-slate-800 bg-slate-900 p-6 sm:p-10">
-            <p class="text-sm font-semibold text-blue-400">Step 3 of 3 · Your first review</p>
+            <p class="text-sm font-semibold text-blue-400">Your first review</p>
             <h1 class="mt-2 text-3xl font-semibold text-white">Preparing your review.</h1>
             <p class="mt-4 text-slate-400" role="status" aria-live="polite" x-text="state.message">{{ $preparation['message'] }}</p>
             <ol class="mt-8 space-y-3">
@@ -23,4 +27,4 @@
             <noscript><p class="mt-6 text-slate-400">Refresh this page to check progress.</p></noscript>
         </section>
     </div>
-</x-app-layout>
+@endsection

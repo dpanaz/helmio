@@ -74,9 +74,25 @@
                 </div>
             @endif
 
+            <x-onboarding-notice />
+
             @auth
                 @unless ($hasAccess)
-                    <p class="text-sm text-blue-300">Step 3 of 3 · Choose a plan and enter payment details to unlock your results. Your free trial starts after checkout.</p>
+                    @if ($setupStep)
+                        <nav aria-label="Setup progress" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-slate-400">
+                            @foreach ([1 => 'About you', 2 => 'Link accounts', 3 => 'Choose a plan'] as $number => $label)
+                                <span @class(['text-blue-300' => (int) $setupStep === $number, 'text-emerald-300' => (int) $setupStep > $number])>{{ (int) $setupStep > $number ? '✓' : $number }}. {{ $label }}</span>
+                            @endforeach
+                        </nav>
+                    @endif
+                    @if ($checkoutReady)
+                        <p class="text-sm text-blue-300">Step 3 of 3 · Choose a plan and enter payment details to unlock your results. Your first {{ (int) $trialDays }} days are free, and nothing is charged until the trial ends.</p>
+                    @else
+                        <p class="text-sm leading-6 text-blue-300" role="status">You can review plans now. Finish linking an account before you add a card. Your first {{ (int) $trialDays }} days are free, and nothing is charged until the trial ends.</p>
+                        @if ($setupUrl)
+                            <a href="{{ $setupUrl }}" class="inline-flex text-sm font-semibold text-white underline">Continue setup</a>
+                        @endif
+                    @endif
                 @endunless
             @endauth
 

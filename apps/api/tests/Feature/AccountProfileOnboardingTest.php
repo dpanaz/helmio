@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\BrokerageConnection;
 use App\Models\InvestorProfile;
 use App\Models\User;
 use App\Services\Analytics\Risk\SuitabilityProfileService;
@@ -21,7 +20,15 @@ class AccountProfileOnboardingTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         Queue::fake();
-        $this->mock(SubscriptionAccessService::class, fn ($mock) => $mock->shouldReceive('hasPremiumAccess')->andReturn(false));
+        $this->mock(SubscriptionAccessService::class, function ($mock): void {
+            $mock->shouldReceive('hasPremiumAccess')->andReturn(false);
+            $mock->shouldReceive('status')->andReturn([
+                'has_access' => false,
+                'subscribed' => false,
+                'on_trial' => false,
+                'on_grace_period' => false,
+            ]);
+        });
     }
 
     private function investor(): User
@@ -29,6 +36,7 @@ class AccountProfileOnboardingTest extends TestCase
         $user = User::factory()->create();
         InvestorProfile::query()->create(['user_id' => $user->id, 'primary_objective' => 'growth',
             'investment_experience' => 'beginner', 'risk_tolerance' => 'moderate']);
+
         return $user;
     }
 
@@ -43,7 +51,7 @@ class AccountProfileOnboardingTest extends TestCase
         $first = $user->investmentAccounts()->create(['name' => 'House deposit', 'account_type' => 'brokerage', 'currency' => 'USD']);
         $second = $user->investmentAccounts()->create(['name' => 'Retirement IRA', 'account_type' => 'traditional_ira', 'currency' => 'USD']);
         $this->actingAs($user)->get(route('onboarding.index'))->assertRedirect(route('onboarding.accounts'));
-        $this->get(route('billing.pricing'))->assertRedirect(route('onboarding.accounts'));
+        $this->get(route('billing.pricing'))->assertOk()->assertSee('Finish linking an account before you add a card');
         $this->post(route('billing.checkout'), ['billing_period' => 'monthly'])->assertRedirect(route('onboarding.accounts'));
         $this->get(route('onboarding.accounts'))->assertOk()->assertSee('House deposit')->assertSee('Account 1 of 2');
         $this->put(route('onboarding.accounts.update', $first), ['purpose' => 'invented'])
@@ -76,7 +84,7 @@ class AccountProfileOnboardingTest extends TestCase
         $user = $this->investor();
         $user->brokerageConnections()->create(['provider' => 'snaptrade', 'status' => 'active', 'read_only' => true]);
         $this->actingAs($user)->get(route('onboarding.index'))->assertRedirect(route('onboarding.accounts'));
-        $this->get(route('onboarding.accounts'))->assertOk()->assertSee('Bringing in your accounts');
+        $this->get(route('onboarding.accounts'))->assertOk()->assertSee('Waiting for your accounts')->assertSee('Connect again')->assertSee('Upload a statement instead');
         $this->getJson(route('onboarding.accounts'))->assertJsonPath('next_url', null);
         $user->investmentAccounts()->create(['name' => 'Imported IRA', 'account_type' => 'traditional_ira', 'currency' => 'USD']);
         $this->getJson(route('onboarding.accounts'))->assertJsonPath('next_url', route('onboarding.accounts'));
@@ -91,6 +99,7 @@ class AccountProfileOnboardingTest extends TestCase
         $this->mock(BrokerageSyncService::class, function ($mock) use ($user, $connection): void {
             $mock->shouldReceive('sync')->once()->andReturnUsing(function () use ($user, $connection): array {
                 $user->investmentAccounts()->create(['name' => 'New linked account', 'account_type' => 'brokerage', 'currency' => 'USD', 'brokerage_connection_id' => $connection->id]);
+
                 return ['accounts' => 1, 'positions' => 0, 'transactions' => 0];
             });
         });

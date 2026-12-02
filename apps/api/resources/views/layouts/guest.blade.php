@@ -161,7 +161,7 @@
 
         {{-- Main --}}
         <main
-            class="relative z-10 flex flex-1 items-center"
+            class="relative z-10 flex flex-1 {{ ($align ?? 'center') === 'start' ? 'items-start' : 'items-center' }}"
         >
             {{ $slot }}
         </main>

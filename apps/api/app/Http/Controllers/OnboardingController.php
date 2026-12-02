@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Jobs\BuildPortfolioAnalytics;
 use App\Jobs\GenerateAiPortfolioInsight;
-use App\Jobs\RecalculateAdvisorAuditForUser;
+use App\Models\BrokerageConnection;
 use App\Models\InvestorProfile;
 use App\Models\PortfolioAnalysisRun;
 use App\Models\User;
 use App\Services\Billing\SubscriptionAccessService;
+use App\Services\Brokerage\BrokerageProviderManager;
 use App\Services\Dashboard\DashboardService;
+use App\Services\Onboarding\AccountProfileSetupService;
 use App\Services\Onboarding\ReviewPreparationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,8 +24,7 @@ class OnboardingController extends Controller
     public function __construct(
         private readonly SubscriptionAccessService $subscriptionAccess,
         private readonly ReviewPreparationService $preparation,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): RedirectResponse
     {
@@ -44,7 +45,7 @@ class OnboardingController extends Controller
         return view('onboarding.profile', ['investorProfile' => $request->user()->investorProfile]);
     }
 
-    public function saveProfile(Request $request, DashboardService $dashboard): RedirectResponse
+    public function saveProfile(Request $request): RedirectResponse
     {
         if ($redirect = $this->accessRedirect($request->user())) {
             return $redirect;
@@ -57,13 +58,11 @@ class OnboardingController extends Controller
         ]);
         InvestorProfile::updateOrCreate(['user_id' => $request->user()->id], $validated);
         $request->user()->unsetRelation('investorProfile');
-        $dashboard->clearAdvisorAuditCache($request->user()->id);
-        RecalculateAdvisorAuditForUser::dispatch($request->user()->id)->onQueue('analytics');
 
         return redirect()->route('onboarding.connect');
     }
 
-    public function connect(Request $request): View|RedirectResponse
+    public function connect(Request $request, BrokerageProviderManager $manager): View|RedirectResponse
     {
         if ($redirect = $this->prerequisiteRedirect($request->user(), false)) {
             return $redirect;
@@ -72,7 +71,23 @@ class OnboardingController extends Controller
             return redirect()->route('onboarding.syncing');
         }
 
-        return view('onboarding.connect');
+        $providers = collect($manager->availableProviders());
+        if (app()->environment('production')) {
+            $providers = $providers->reject(fn (string $provider): bool => $provider === 'fake');
+        }
+
+        $user = $request->user();
+
+        return view('onboarding.connect', [
+            'providers' => $providers->values(),
+            'trialDays' => (int) config('services.stripe.trial_days', 14),
+            'needsRetry' => $user->brokerageConnections()
+                ->whereIn('status', [
+                    BrokerageConnection::STATUS_PENDING,
+                    BrokerageConnection::STATUS_ERROR,
+                    'failed',
+                ])->exists(),
+        ]);
     }
 
     public function syncing(Request $request): View|RedirectResponse
@@ -154,6 +169,44 @@ class OnboardingController extends Controller
         return redirect()->route($user->onboarding_completed_at ? 'dashboard' : 'onboarding.syncing');
     }
 
+    /** Send the customer back to setup and say why the page they asked for is closed. */
+    public function blockedRedirect(User $user): RedirectResponse
+    {
+        $redirect = $this->redirectToNextStep($user);
+        $redirect->with('onboarding_notice', $this->noticeForRedirect($redirect));
+
+        if ($status = session('status')) {
+            $redirect->with('status', $status);
+        }
+
+        return $redirect;
+    }
+
+    public function noticeForRedirect(RedirectResponse $redirect): string
+    {
+        $trialDays = (int) config('services.stripe.trial_days', 14);
+        $target = $redirect->getTargetUrl();
+
+        return match ($target) {
+            route('onboarding.profile') => 'Tell us a little about you before the rest of Helmio opens.',
+            route('onboarding.connect'), route('onboarding.accounts') => 'Finish linking an account to see your dashboard.',
+            route('billing.pricing') => "Choose a plan when you are ready. Your first {$trialDays} days are free, and nothing is charged until the trial ends.",
+            route('onboarding.syncing') => 'Your first review is still being prepared.',
+            default => 'Finish setup to continue.',
+        };
+    }
+
+    public function setupStepFor(User $user): int
+    {
+        $target = $this->redirectToNextStep($user)->getTargetUrl();
+
+        return match ($target) {
+            route('onboarding.profile') => 1,
+            route('onboarding.connect'), route('onboarding.accounts') => 2,
+            default => 3,
+        };
+    }
+
     public function isComplete(User $user): bool
     {
         return $this->isDemoUser($user) || (
@@ -186,7 +239,7 @@ class OnboardingController extends Controller
         }
         if ($requireConnection && $user->onboarding_completed_at === null
             && (! $user->investmentAccounts()->exists()
-                || app(\App\Services\Onboarding\AccountProfileSetupService::class)->nextAccount($user) !== null)) {
+                || app(AccountProfileSetupService::class)->nextAccount($user) !== null)) {
             return redirect()->route('onboarding.accounts');
         }
         if ($requireConnection && ! $this->subscriptionAccess->hasPremiumAccess($user)) {
@@ -199,6 +252,7 @@ class OnboardingController extends Controller
     private function hasCompletedInvestorProfile(User $user): bool
     {
         $profile = $user->investorProfile;
+
         // Account timeframes and withdrawal needs are collected after linking.
         return $profile !== null && ($user->onboarding_completed_at !== null || (
             filled($profile->primary_objective)
@@ -207,10 +261,22 @@ class OnboardingController extends Controller
         ));
     }
 
+    public function hasSyncingConnection(User $user): bool
+    {
+        return $user->brokerageConnections()
+            ->whereIn('status', [
+                BrokerageConnection::STATUS_ACTIVE,
+                BrokerageConnection::STATUS_SYNCING,
+                BrokerageConnection::STATUS_REAUTHORIZATION_REQUIRED,
+            ])->exists();
+    }
+
     private function hasConnectedAccount(User $user): bool
     {
-        return $user->investmentAccounts()->exists() || $user->brokerageConnections()
-            ->whereNotIn('status', ['disabled', 'disconnected', 'failed'])->exists();
+        // A portal visit that never finishes stays pending or errors. That is
+        // not a linked account, and it must not trap the customer on the
+        // waiting screen.
+        return $user->investmentAccounts()->exists() || $this->hasSyncingConnection($user);
     }
 
     private function isDemoUser(User $user): bool

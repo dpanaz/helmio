@@ -14,10 +14,13 @@ class WelcomeConversationService
             $conversation = SupportConversation::query()->create([
                 'user_id' => $customer->id,
                 'channel' => SupportConversation::CHANNEL_TICKET,
-                'status' => SupportConversation::STATUS_WAITING_CUSTOMER,
+                'status' => SupportConversation::STATUS_RESOLVED,
                 'priority' => 'normal',
                 'subject' => 'Welcome to Helmio',
                 'last_message_at' => now(),
+                // Already read, and not waiting on the customer. A reply reopens it.
+                'customer_last_read_at' => now(),
+                'resolved_at' => now(),
             ]);
 
             $conversation->messages()->create([

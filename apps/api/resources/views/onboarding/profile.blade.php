@@ -1,13 +1,7 @@
 @extends('layouts.onboarding')
 
 @section('content')
-    <nav aria-label="Setup progress">
-        <ol class="setup-steps">
-            <li aria-current="step"><span class="setup-step-number">1</span>About you</li>
-            <li><span class="setup-step-number">2</span>Link accounts</li>
-            <li><span class="setup-step-number">3</span>Choose a plan</li>
-        </ol>
-    </nav>
+    @include('onboarding.partials.steps', ['current' => 1])
     <div class="setup-grid">
         <aside class="setup-intro">
             <p class="setup-eyebrow">Step 1 of 3 · About you</p>

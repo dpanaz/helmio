@@ -59,6 +59,7 @@ class SimplifiedOnboardingTest extends TestCase
         AiInsightRun::query()->create(['user_id' => $user->id, 'provider' => 'test', 'model' => 'test',
             'status' => 'completed', 'context_version' => 'test', 'prompt_version' => 'test',
             'context_snapshot' => [], 'summary' => 'Your calculated results explained.', 'generated_at' => now(), 'is_stale' => false]);
+
         return $run;
     }
 
@@ -161,14 +162,23 @@ class SimplifiedOnboardingTest extends TestCase
 
     public function test_unsubscribed_customer_can_complete_profile_and_start_linking_before_payment(): void
     {
-        $this->mock(SubscriptionAccessService::class, fn ($mock) => $mock->shouldReceive('hasPremiumAccess')->andReturn(false));
+        $this->mock(SubscriptionAccessService::class, function ($mock): void {
+            $mock->shouldReceive('hasPremiumAccess')->andReturn(false);
+            $mock->shouldReceive('status')->andReturn([
+                'has_access' => false,
+                'subscribed' => false,
+                'on_trial' => false,
+                'on_grace_period' => false,
+            ]);
+        });
         $user = $this->customer();
-        $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('onboarding.profile'));
-        $this->get(route('billing.pricing'))->assertRedirect(route('onboarding.profile'));
+        $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('onboarding.profile'))
+            ->assertSessionHas('onboarding_notice');
+        $this->get(route('billing.pricing'))->assertOk()->assertSee('Finish linking an account before you add a card');
         $this->get(route('brokerage-connections.create'))->assertRedirect(route('onboarding.profile'));
         $this->post(route('onboarding.profile.save'), $this->answers())->assertRedirect(route('onboarding.connect'));
-        $this->get(route('onboarding.connect'))->assertOk();
-        $this->get(route('brokerage-connections.create', ['onboarding' => 1]))->assertOk();
+        $this->get(route('onboarding.connect'))->assertOk()->assertSee('nothing is charged until the trial ends');
+        $this->get(route('brokerage-connections.create', ['onboarding' => 1]))->assertRedirect(route('onboarding.connect'));
         $this->post(route('billing.checkout'), ['billing_period' => 'monthly'])->assertRedirect(route('onboarding.connect'));
     }
 

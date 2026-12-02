@@ -24,6 +24,12 @@ class AdvisorAuditNotificationService
         AuditRun $currentRun,
         ?AuditRun $previousRun = null
     ): void {
+        // A brand-new customer has no portfolio yet. An empty audit used to
+        // announce itself as "complete" and ask for more data.
+        if (! $user->investmentAccounts()->exists()) {
+            return;
+        }
+
         $currentRun->loadMissing('findings');
         $previousRun?->loadMissing('findings');
 
@@ -38,6 +44,7 @@ class AdvisorAuditNotificationService
          * notifyOnce() prevents rerunning the same audit from creating
          * duplicate Notification Center entries.
          */
+        if ($currentRun->audit_score !== null) {
         $this->notifyOnce(
             user: $user,
             eventKey: sprintf(
@@ -87,6 +94,7 @@ class AdvisorAuditNotificationService
                         ->toDateString(),
             ],
         );
+        }
 
         /*
          * Surface the CURRENT actionable state.
