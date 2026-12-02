@@ -78,6 +78,8 @@
         'resources/js/app.js',
     ])
 
+    @include('partials.analytics')
+
     @stack('head')
 </head>
 
@@ -144,6 +146,13 @@
                     </a>
 
                     <a
+                        href="{{ route('marketing.about') }}"
+                        class="transition hover:text-white"
+                    >
+                        About
+                    </a>
+
+                    <a
                         href="{{ route('billing.pricing') }}"
                         class="transition hover:text-white"
                     >
@@ -179,8 +188,11 @@
                         <a
                             href="{{ route('register') }}"
                             class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500"
+                            data-track="cta_click"
+                            data-track-location="nav"
+                            data-track-label="Start free trial"
                         >
-                            Get started
+                            Start free trial
                         </a>
                     @endauth
                 </div>
@@ -209,6 +221,13 @@
                     class="shrink-0 transition hover:text-white"
                 >
                     Security
+                </a>
+
+                <a
+                    href="{{ route('marketing.about') }}"
+                    class="shrink-0 transition hover:text-white"
+                >
+                    About
                 </a>
 
                 <a
@@ -283,6 +302,13 @@
                         class="mt-5 grid gap-3 text-slate-500"
                     >
                         <a
+                            href="{{ route('marketing.advisor-check') }}"
+                            class="transition hover:text-white"
+                        >
+                            Advisor check
+                        </a>
+
+                        <a
                             href="{{ route('marketing.advisor-fees') }}"
                             class="transition hover:text-white"
                         >
@@ -341,6 +367,13 @@
                             class="transition hover:text-white"
                         >
                             How it works
+                        </a>
+
+                        <a
+                            href="{{ route('marketing.about') }}"
+                            class="transition hover:text-white"
+                        >
+                            About
                         </a>
 
                         <a

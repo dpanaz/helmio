@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "vite build && cp public/build/sw.js public/sw.js && cp public/build/manifest.webmanifest public/manifest.webmanifest",
-    "dev": "vite"
+    "dev": "vite",
+    "test": "node --test resources/js/analytics.test.js"
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.2",

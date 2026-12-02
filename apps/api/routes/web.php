@@ -1,10 +1,23 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\CustomerBillingController;
+use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CustomerPreviewController;
+use App\Http\Controllers\Admin\OperationsHealthController;
+use App\Http\Controllers\Admin\PricingController;
+use App\Http\Controllers\Admin\RedditCampaignController;
+use App\Http\Controllers\Admin\StaffAuditController;
+use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\StripeMetricsController;
+use App\Http\Controllers\Admin\SupportInboxController;
 use App\Http\Controllers\AdvisorActionCenterController;
 use App\Http\Controllers\AdvisorAuditController;
 use App\Http\Controllers\AdvisorAuditHistoryController;
 use App\Http\Controllers\AdvisorAuditReportController;
 use App\Http\Controllers\AiPortfolioInsightController;
+use App\Http\Controllers\Analytics\WhatIfController;
+use App\Http\Controllers\Analytics\WhatIfScenarioController;
 use App\Http\Controllers\AskHelmioController;
 use App\Http\Controllers\AuditFindingController;
 use App\Http\Controllers\BillingController;
@@ -21,39 +34,27 @@ use App\Http\Controllers\InvestmentAccountController;
 use App\Http\Controllers\InvestmentAccountProfileController;
 use App\Http\Controllers\InvestmentTransactionController;
 use App\Http\Controllers\InvestorProfileController;
+use App\Http\Controllers\MarketingPageController;
 use App\Http\Controllers\MonthlyAuditSettingsController;
 use App\Http\Controllers\MonthlyPortfolioReviewController;
 use App\Http\Controllers\NotificationCenterController;
+use App\Http\Controllers\OnboardingAccountProfileController;
+use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PerformanceAnalyticsController;
 use App\Http\Controllers\PerformanceDataController;
 use App\Http\Controllers\PortfolioTimelineController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RiskAnalyticsController;
+use App\Http\Controllers\StatementImportController;
+use App\Http\Controllers\SupportConversationController;
 use App\Http\Controllers\TaxEfficiencyAnalyticsController;
 use App\Http\Controllers\TradingDisciplineAnalyticsController;
 use App\Http\Controllers\Webhooks\SnapTradeWebhookController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
-use App\Http\Controllers\OnboardingController;
+use App\Http\Middleware\EnsureInvestorProfileComplete;
 use App\Services\Billing\BillingPlanService;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\MarketingPageController;
-use App\Http\Controllers\Analytics\WhatIfController;
-use App\Http\Controllers\Analytics\WhatIfScenarioController;
-use App\Http\Controllers\Admin\AdminDashboardController;
-use App\Http\Controllers\Admin\CustomerController;
-use App\Http\Controllers\Admin\CustomerPreviewController;
-use App\Http\Controllers\Admin\RedditCampaignController;
-use App\Http\Controllers\Admin\SupportInboxController;
-use App\Http\Controllers\Admin\StaffController;
-use App\Http\Controllers\Admin\PricingController;
-use App\Http\Controllers\Admin\OperationsHealthController;
-use App\Http\Controllers\Admin\StripeMetricsController;
-use App\Http\Controllers\Admin\StaffAuditController;
-use App\Http\Controllers\Admin\CustomerBillingController;
-use App\Http\Controllers\StatementImportController;
-use App\Http\Controllers\SupportConversationController;
-
 
 /*
 |--------------------------------------------------------------------------
@@ -105,6 +106,11 @@ Route::get(
     '/security',
     [MarketingPageController::class, 'security']
 )->name('marketing.security');
+
+Route::get(
+    '/about',
+    [MarketingPageController::class, 'about']
+)->name('marketing.about');
 Route::view(
     '/contact',
     'legal.contact',
@@ -143,7 +149,7 @@ Route::get('/', function (BillingPlanService $plans) {
     // settings lookup problem must never take the homepage down.
     try {
         $monthlyAmount = $plans->amount('monthly');
-    } catch (\Throwable $e) {
+    } catch (Throwable $e) {
         report($e);
         $monthlyAmount = null;
     }
@@ -229,7 +235,7 @@ Route::middleware([
     |--------------------------------------------------------------------------
     */
 
-    Route::middleware(\App\Http\Middleware\EnsureInvestorProfileComplete::class)->group(function (): void {
+    Route::middleware(EnsureInvestorProfileComplete::class)->group(function (): void {
         Route::get(
             '/brokerage-connections/create',
             [
@@ -292,8 +298,8 @@ Route::middleware([
             )->name('profile');
 
             Route::post('/profile', [OnboardingController::class, 'saveProfile'])->name('profile.save');
-            Route::get('/accounts', [\App\Http\Controllers\OnboardingAccountProfileController::class, 'index'])->name('accounts');
-            Route::put('/accounts/{investmentAccount}', [\App\Http\Controllers\OnboardingAccountProfileController::class, 'update'])->middleware(\App\Http\Middleware\EnsureInvestorProfileComplete::class)->name('accounts.update');
+            Route::get('/accounts', [OnboardingAccountProfileController::class, 'index'])->name('accounts');
+            Route::put('/accounts/{investmentAccount}', [OnboardingAccountProfileController::class, 'update'])->middleware(EnsureInvestorProfileComplete::class)->name('accounts.update');
             Route::get('/status', [OnboardingController::class, 'status'])->name('status');
             Route::post('/retry', [OnboardingController::class, 'retry'])->middleware('throttle:6,1')->name('retry');
 
@@ -336,7 +342,7 @@ Route::middleware([
                     'complete',
                 ],
             )->name('findings');
-            
+
             Route::get(
                 '/executive-summary',
                 [
@@ -413,7 +419,6 @@ Route::middleware([
             'destroy',
         ],
     )->name('profile.destroy');
-
 
     /*
     |--------------------------------------------------------------------------
@@ -699,55 +704,54 @@ Route::middleware([
     |--------------------------------------------------------------------------
     */
 
+    Route::middleware('auth')
+        ->group(function (): void {
+            Route::get(
+                '/what-if',
+                [WhatIfController::class, 'index']
+            )->name('what-if.index');
 
-Route::middleware('auth')
-    ->group(function (): void {
-        Route::get(
-            '/what-if',
-            [WhatIfController::class, 'index']
-        )->name('what-if.index');
+            Route::post(
+                '/what-if/simulate',
+                [WhatIfController::class, 'simulate']
+            )->name('what-if.simulate');
 
-        Route::post(
-            '/what-if/simulate',
-            [WhatIfController::class, 'simulate']
-        )->name('what-if.simulate');
+            Route::get(
+                '/what-if/scenarios',
+                [WhatIfScenarioController::class, 'index']
+            )->name('what-if.scenarios.index');
 
-        Route::get(
-            '/what-if/scenarios',
-            [WhatIfScenarioController::class, 'index']
-        )->name('what-if.scenarios.index');
+            Route::post(
+                '/what-if/scenarios',
+                [WhatIfScenarioController::class, 'store']
+            )->name('what-if.scenarios.store');
 
-        Route::post(
-            '/what-if/scenarios',
-            [WhatIfScenarioController::class, 'store']
-        )->name('what-if.scenarios.store');
+            Route::get(
+                '/what-if/scenarios/{scenario}',
+                [WhatIfScenarioController::class, 'show']
+            )->name('what-if.scenarios.show');
 
-        Route::get(
-            '/what-if/scenarios/{scenario}',
-            [WhatIfScenarioController::class, 'show']
-        )->name('what-if.scenarios.show');
+            Route::put(
+                '/what-if/scenarios/{scenario}',
+                [WhatIfScenarioController::class, 'update']
+            )->name('what-if.scenarios.update');
 
-        Route::put(
-            '/what-if/scenarios/{scenario}',
-            [WhatIfScenarioController::class, 'update']
-        )->name('what-if.scenarios.update');
+            Route::post(
+                '/what-if/scenarios/{scenario}/duplicate',
+                [WhatIfScenarioController::class, 'duplicate']
+            )->name('what-if.scenarios.duplicate');
 
-        Route::post(
-            '/what-if/scenarios/{scenario}/duplicate',
-            [WhatIfScenarioController::class, 'duplicate']
-        )->name('what-if.scenarios.duplicate');
+            Route::delete(
+                '/what-if/scenarios/{scenario}',
+                [WhatIfScenarioController::class, 'destroy']
+            )->name('what-if.scenarios.destroy');
+        });
 
-        Route::delete(
-            '/what-if/scenarios/{scenario}',
-            [WhatIfScenarioController::class, 'destroy']
-        )->name('what-if.scenarios.destroy');
-    });
-
- /*
-    |--------------------------------------------------------------------------
-    | Holdings
-    |--------------------------------------------------------------------------
-    */
+    /*
+       |--------------------------------------------------------------------------
+       | Holdings
+       |--------------------------------------------------------------------------
+       */
 
     Route::get(
         '/accounts/{investmentAccount}/holdings',
@@ -1390,7 +1394,6 @@ Route::delete(
         'staff.permission:customers.preview',
     ])
     ->name('admin.customer-preview.destroy');
-
 
 Route::middleware([
     'auth',

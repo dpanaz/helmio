@@ -9,6 +9,8 @@
 
 @section('content')
 
+    <div data-analytics-page="pricing" data-plan="{{ $selectedPlan ?? '' }}" hidden></div>
+
     @php
         $hasAccess = (bool) data_get(
             $billingStatus,
@@ -82,7 +84,7 @@
 
                 {{-- Monthly --}}
                 <section
-                    class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-xl sm:p-8"
+                    class="rounded-3xl border bg-slate-900 p-6 shadow-xl sm:p-8 {{ ($selectedPlan ?? null) === 'monthly' ? 'border-blue-400' : 'border-slate-800' }}"
                 >
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -114,8 +116,8 @@
                         </span>
                     </div>
 
-                    <p class="mt-3 text-sm text-slate-500">
-                        Cancel anytime. Your trial starts today.
+                    <p class="mt-3 text-sm leading-6 text-slate-400">
+                        {{ (int) $trialDays }}-day free trial. Add a card at checkout, after you connect an account. Nothing is charged until the trial ends, and you can cancel any time.
                     </p>
 
                     <ul class="mt-7 space-y-4 text-sm text-slate-300">
@@ -177,15 +179,19 @@
                                     @disabled(blank($monthlyPriceId))
                                     class="inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
                                 >
-                                    Start Monthly Trial
+                                    Start free trial
                                 </button>
                             </form>
                         @else
                             <a
-                                href="{{ route('register') }}"
+                                href="{{ route('register', ['plan' => 'monthly']) }}"
                                 class="inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-500"
+                                data-track="plan_selected"
+                                data-track-plan="monthly"
+                                data-track-location="pricing"
+                                data-track-label="Start free trial"
                             >
-                                Start Monthly Trial
+                                Start free trial
                             </a>
                         @endif
                     </div>
@@ -193,7 +199,7 @@
 
                 {{-- Annual --}}
                 <section
-                    class="relative overflow-hidden rounded-3xl border border-blue-500/30 bg-blue-500/[0.06] p-6 shadow-xl sm:p-8"
+                    class="relative overflow-hidden rounded-3xl border bg-blue-500/[0.06] p-6 shadow-xl sm:p-8 {{ ($selectedPlan ?? null) === 'annual' ? 'border-blue-300' : 'border-blue-500/30' }}"
                 >
                     <div
                         class="absolute right-0 top-0 rounded-bl-2xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white"
@@ -292,15 +298,19 @@
                                     @disabled(blank($annualPriceId))
                                     class="inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
                                 >
-                                    Start Annual Trial
+                                    Start free trial
                                 </button>
                             </form>
                         @else
                             <a
-                                href="{{ route('register') }}"
+                                href="{{ route('register', ['plan' => 'annual']) }}"
                                 class="inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-500"
+                                data-track="plan_selected"
+                                data-track-plan="annual"
+                                data-track-location="pricing"
+                                data-track-label="Start free trial"
                             >
-                                Start Annual Trial
+                                Start free trial
                             </a>
                         @endif
                     </div>

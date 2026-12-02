@@ -13,6 +13,28 @@
         $pageTitle = 'Helmio — Independent Oversight of Your Financial Advisor';
         $pageDescription = 'Get an independent second look at your financial advisor. Helmio monitors fees, trading, risk, tax, and diversification—then shows what deserves attention.';
         $ogImage = $siteUrl.'/images/og-home.png';
+        $heroVariant = config('marketing.hero_variant', 'mission') === 'feature' ? 'feature' : 'mission';
+        $trialDayCount = (int) ($trialDays ?? 14);
+        $topics = [
+            ['Advisor check', route('marketing.advisor-check')],
+            ['Advisor fees', route('marketing.advisor-fees')],
+            ['Advisor performance', route('marketing.advisor-performance')],
+            ['Trading activity', route('marketing.portfolio-churning')],
+            ['Diversification', route('marketing.portfolio-diversification')],
+            ['Portfolio risk', route('marketing.portfolio-risk')],
+            ['Tax efficiency', route('marketing.tax-efficiency')],
+        ];
+        $faqs = [
+            ['connect-safety', 'Is it safe to connect my brokerage?', 'Helmio opens a read-only connection through SnapTrade. You sign in on the connection provider’s page. Helmio cannot trade or move money.'],
+            ['trade', 'Can Helmio trade or move money?', 'No. Connections are read-only. Helmio has no trading authority and cannot move money.'],
+            ['brokerages', 'Which brokerages work?', 'Connections go through SnapTrade with read-only access. The connection step shows the institutions available for your account.'],
+            ['day-15', 'What happens when the trial ends?', 'You create an account first. A card is collected at checkout, after you connect an account. The free trial starts after checkout, and nothing is charged until it ends. You can cancel any time. Helmio does not currently email a reminder before the first charge.'],
+            ['advice', 'Is this investment advice?', 'No. Helmio provides monitoring and informational analysis. It does not provide investment, tax, legal, or accounting advice.'],
+            ['who-sees', 'Who sees my data?', 'Connected account data is used to provide monitoring and analytics. The privacy policy describes what is collected and how it is used.'],
+            ['delete', 'How do I disconnect and delete my data?', 'You can disconnect a brokerage from your account. You can delete your Helmio account from your profile. Imported data from a disconnected brokerage is retained until you delete the account.'],
+            ['advisor-told', 'Is my advisor told?', 'No. Helmio does not contact your advisor. Findings and questions stay in your account.'],
+            ['founder', 'Who built Helmio, and why?', 'Darrell built Helmio after he discovered his parents were being ripped off by their financial advisor, so other investors would not have to go through the same thing.'],
+        ];
         $structuredData = [
             '@context' => 'https://schema.org',
             '@graph' => [
@@ -31,6 +53,17 @@
                     'url' => $siteUrl.'/',
                     'description' => $pageDescription,
                     'publisher' => ['@id' => $siteUrl.'/#organization'],
+                ],
+                [
+                    '@type' => 'FAQPage',
+                    'mainEntity' => array_map(fn (array $faq) => [
+                        '@type' => 'Question',
+                        'name' => $faq[1],
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => $faq[2],
+                        ],
+                    ], $faqs),
                 ],
             ],
         ];
@@ -91,6 +124,8 @@
         'resources/css/app.css',
         'resources/js/app.js',
     ])
+
+    @include('partials.analytics')
 </head>
 
 <body class="min-h-screen overflow-x-hidden bg-slate-950 text-white antialiased" style="background-color:#020617;color:#ffffff;">
@@ -133,6 +168,7 @@
                 <a href="#how-it-works" class="text-sm font-medium text-slate-400 transition hover:text-white">How it works</a>
                 <a href="{{ route('billing.pricing') }}" class="text-sm font-medium text-slate-400 transition hover:text-white">Pricing</a>
                 <a href="{{ route('marketing.security') }}" class="text-sm font-medium text-slate-400 transition hover:text-white">Security</a>
+                <a href="{{ route('marketing.about') }}" class="text-sm font-medium text-slate-400 transition hover:text-white" data-track="cta_click" data-track-location="nav" data-track-label="About">About</a>
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-3">
@@ -140,14 +176,14 @@
                     <a href="{{ route('dashboard') }}" class="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-slate-100 sm:px-5">Dashboard</a>
                 @else
                     <a href="{{ route('login') }}" class="hidden px-3 py-2 text-sm font-semibold text-slate-300 transition hover:text-white sm:inline-flex">Log in</a>
-                    <a href="{{ route('register') }}" class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 sm:px-5">Start free</a>
+                    <a href="{{ route('register') }}" class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 sm:px-5" data-track="cta_click" data-track-location="nav" data-track-label="Start free trial" data-track-variant="{{ $heroVariant }}">Start free trial</a>
                 @endauth
             </div>
         </div>
     </header>
 
 
-    <main class="relative z-10">
+    <main class="relative z-10" data-analytics-page="home" data-hero-variant="{{ $heroVariant }}">
 
         {{-- =====================================================
             HERO — REDESIGNED
@@ -168,14 +204,29 @@
                         Independent oversight for your investments
                     </div>
 
-                    <h1 class="mt-7 text-5xl font-semibold leading-tight tracking-tight text-white sm:text-6xl lg:text-7xl" style="color:#ffffff;">
-                        Know what’s really happening
-                        <span class="block text-blue-400" style="color:#60a5fa;">inside your portfolio.</span>
-                    </h1>
+                    @if ($heroVariant === 'feature')
+                        <h1 class="mt-7 text-5xl font-semibold leading-tight tracking-tight text-white sm:text-6xl lg:text-7xl" style="color:#ffffff;">
+                            Know what’s really happening
+                            <span class="block text-blue-400" style="color:#60a5fa;">inside your portfolio.</span>
+                        </h1>
 
-                    <p class="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8" style="color:#cbd5e1;">
-                        Helmio independently monitors fees, performance, risk, diversification, trading activity, tax efficiency, and advisor behavior—then shows you what deserves attention.
-                    </p>
+                        <p class="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8" style="color:#cbd5e1;">
+                            Helmio independently monitors fees, performance, risk, diversification, trading activity, tax efficiency, and advisor behavior—then shows you what deserves attention.
+                        </p>
+
+                        <p class="mt-4 max-w-xl text-base leading-7 text-slate-300">
+                            I built Helmio after I discovered my parents were being ripped off by their financial advisor.
+                        </p>
+                    @else
+                        <h1 class="mt-7 text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl" style="color:#ffffff;">
+                            I built Helmio after my parents were
+                            <span class="text-blue-400" style="color:#60a5fa;">ripped off by their advisor.</span>
+                        </h1>
+
+                        <p class="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8" style="color:#cbd5e1;">
+                            It is an independent, read-only look at fees, trading, risk, and diversification, so you can see what is happening and ask better questions. I built it so other families would not have to go through what mine did.
+                        </p>
+                    @endif
 
                     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                         @auth
@@ -184,8 +235,8 @@
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
                             </a>
                         @else
-                            <a href="{{ route('register') }}" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-3.5 text-base font-semibold text-white shadow-xl shadow-blue-950/30 transition hover:-translate-y-0.5 hover:bg-blue-500">
-                                Start your free trial
+                            <a href="{{ route('register') }}" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-3.5 text-base font-semibold text-white shadow-xl shadow-blue-950/30 transition hover:-translate-y-0.5 hover:bg-blue-500" data-track="cta_click" data-track-location="hero" data-track-label="Start free trial" data-track-variant="{{ $heroVariant }}">
+                                Start free trial
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
                             </a>
                             <a href="#product-tour" class="inline-flex items-center justify-center rounded-2xl ring-1 ring-inset ring-slate-800/70 bg-white/[0.04] px-6 py-3.5 text-base font-semibold text-white transition hover:bg-white/[0.08]">See the product</a>
@@ -193,13 +244,13 @@
                     </div>
 
                     @guest
-                        <p class="mt-3 text-sm text-slate-300">
-                            {{ number_format((int) ($trialDays ?? 14)) }}-day free trial.@if (! empty($monthlyAmount)) Then ${{ number_format((float) $monthlyAmount, 2) }}/month.@endif Cancel anytime.
+                        <p class="mt-3 max-w-xl text-sm leading-6 text-slate-300">
+                            {{ number_format($trialDayCount) }}-day free trial.@if (! empty($monthlyAmount)) Then ${{ number_format((float) $monthlyAmount, 2) }}/month.@endif Add a card at checkout, after you connect an account. Nothing is charged until the trial ends, and you can cancel any time.
                         </p>
                     @endguest
 
                     <div class="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400">
-                        @foreach (['Read-only connections', 'No trading authority', 'Built for investors'] as $trustItem)
+                        @foreach (['Read-only connections', 'No trading authority', 'Not investment advice'] as $trustItem)
                             <span class="inline-flex items-center gap-2">
                                 <svg class="h-4 w-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/></svg>
                                 {{ $trustItem }}
@@ -215,7 +266,7 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">Portfolio oversight</p>
-                                    <p class="mt-1 text-sm font-semibold text-white">Your portfolio today</p>
+                                    <p class="mt-1 text-sm font-semibold text-white">Sample portfolio</p>
                                 </div>
                                 <span class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">Monitoring active</span>
                             </div>
@@ -287,7 +338,7 @@
             </div>
         </section>
 
-        <section id="why-helmio" class="border-y border-slate-800/70 bg-white/[0.025]">
+        <section id="why-helmio" data-section="why_helmio" class="border-y border-slate-800/70 bg-white/[0.025]">
             <div class="mx-auto grid max-w-7xl gap-5 px-4 py-7 sm:grid-cols-3 sm:px-6 lg:px-8">
                 @foreach ([
                     ['01','See the whole picture','Balance alone does not tell you what your portfolio costs, how much risk you are taking, or how efficiently it is being managed.'],
@@ -305,7 +356,7 @@
         {{-- =====================================================
             WHAT HELMIO WATCHES — VISUAL MONITOR GRID
         ====================================================== --}}
-        <section id="what-helmio-watches" class="relative overflow-hidden">
+        <section id="what-helmio-watches" data-section="what_we_monitor" class="relative overflow-hidden">
             <div class="pointer-events-none absolute inset-0">
                 <div class="absolute left-1/2 top-16 h-80 w-[56rem] -translate-x-1/2 rounded-full bg-blue-600/10 blur-3xl"></div>
             </div>
@@ -443,6 +494,12 @@
                     </p>
                     <span class="hidden h-px flex-1 bg-gradient-to-l from-transparent to-slate-800 sm:block"></span>
                 </div>
+
+                <nav class="mx-auto mt-8 flex max-w-4xl flex-wrap justify-center gap-x-5 gap-y-3 text-sm" aria-label="Topics">
+                    @foreach ($topics as $topic)
+                        <a href="{{ $topic[1] }}" class="font-medium text-slate-300 transition hover:text-white">{{ $topic[0] }}</a>
+                    @endforeach
+                </nav>
             </div>
         </section>
 
@@ -508,7 +565,7 @@
             $helmScoreAngle = round(($helmScore / 100) * 180, 1);
         @endphp
 
-        <section id="helm-score" class="relative overflow-hidden bg-slate-950">
+        <section id="helm-score" data-section="helm_score" class="relative overflow-hidden bg-slate-950">
             <div class="pointer-events-none absolute inset-0">
                 <div class="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600/10 blur-3xl"></div>
             </div>
@@ -534,6 +591,7 @@
                             <div class="flex items-start justify-between gap-4">
                                 <div>
                                     <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Helm Score™</p>
+                                    <p class="mt-1 text-sm font-semibold text-white">Sample portfolio</p>
                                     <p class="mt-1 text-sm text-slate-400">Overall portfolio health</p>
                                 </div>
                                 <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-500/20">
@@ -656,6 +714,7 @@
             <div
                 class="relative mx-auto max-w-[96rem] px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-28"
                 data-product-tour
+                data-section="tour"
             >
                 <div class="mx-auto max-w-4xl text-center">
                     <p class="text-xs font-semibold uppercase tracking-[0.28em] text-blue-400 sm:text-sm">
@@ -804,6 +863,7 @@
                             @foreach ($productTour as $index => $item)
                                 <article
                                     data-tour-slide
+                                    data-tour-name="{{ $item['eyebrow'] }}"
                                     class="w-full shrink-0"
                                     aria-hidden="{{ $index === 0 ? 'false' : 'true' }}"
                                 >
@@ -1037,25 +1097,32 @@
                     });
                 }
 
-                function goTo(index) {
+                function goTo(index, direction) {
                     current = (index + slides.length) % slides.length;
                     render();
+
+                    if (window.helmioTrack) {
+                        window.helmioTrack('tour_step_view', {
+                            step: slides[current]?.getAttribute('data-tour-name') || String(current + 1),
+                            direction: direction || 'direct',
+                        });
+                    }
                 }
 
                 stepButtons.forEach((button, index) => {
-                    button.addEventListener('click', () => goTo(index));
+                    button.addEventListener('click', () => goTo(index, 'step'));
                 });
 
                 dots.forEach((dot, index) => {
-                    dot.addEventListener('click', () => goTo(index));
+                    dot.addEventListener('click', () => goTo(index, 'dot'));
                 });
 
                 prevButtons.forEach(button => {
-                    button.addEventListener('click', () => goTo(current - 1));
+                    button.addEventListener('click', () => goTo(current - 1, 'prev'));
                 });
 
                 nextButtons.forEach(button => {
-                    button.addEventListener('click', () => goTo(current + 1));
+                    button.addEventListener('click', () => goTo(current + 1, 'next'));
                 });
 
                 track.addEventListener('touchstart', event => {
@@ -1069,12 +1136,12 @@
                     touchStartX = null;
 
                     if (Math.abs(delta) < 45) return;
-                    goTo(delta < 0 ? current + 1 : current - 1);
+                    goTo(delta < 0 ? current + 1 : current - 1, delta < 0 ? 'next' : 'prev');
                 }, { passive: true });
 
                 root.addEventListener('keydown', event => {
-                    if (event.key === 'ArrowLeft') goTo(current - 1);
-                    if (event.key === 'ArrowRight') goTo(current + 1);
+                    if (event.key === 'ArrowLeft') goTo(current - 1, 'prev');
+                    if (event.key === 'ArrowRight') goTo(current + 1, 'next');
                 });
 
                 render();
@@ -1084,7 +1151,7 @@
         {{-- =====================================================
             HOW IT WORKS — REDESIGNED
         ====================================================== --}}
-        <section id="how-it-works" class="border-y border-slate-800/70 bg-white/[0.02]">
+        <section id="how-it-works" data-section="how_it_works" class="border-y border-slate-800/70 bg-white/[0.02]">
             <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-28">
                 <div class="mx-auto max-w-3xl text-center">
                     <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">How it works</p>
@@ -1110,6 +1177,57 @@
             </div>
         </section>
 
+        <section id="brokerages" data-section="brokerages" class="border-b border-slate-800/70">
+            <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+                <div class="mx-auto max-w-3xl text-center">
+                    <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">Works with</p>
+                    <h2 class="mt-4 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-5xl">Brokerages you can connect</h2>
+                    <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-400">Connect read-only through {{ config('brokerages.provider') }}. Helmio cannot trade or move money. You sign in on the connection provider’s page, and the connection step shows the institutions available for your account.</p>
+                </div>
+                @if (count(config('brokerages.supported', [])) > 0)
+                    <ul class="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-3">
+                        @foreach (config('brokerages.supported', []) as $brokerage)
+                            <li class="rounded-full border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-200">{{ $brokerage }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </section>
+
+        <section id="founder" data-section="founder" class="border-b border-slate-800/70 bg-white/[0.02]">
+            <div class="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">From the founder</p>
+                    <div class="mt-5 space-y-4 text-base leading-7 text-slate-300">
+                        <p>I built Helmio after I found out my parents were being ripped off by their financial advisor.</p>
+                        <p>They trusted someone to look after their money. I had no independent way to see what they were paying or what was happening in their accounts. I built Helmio so other investors would not have to go through that.</p>
+                        <p>Helmio is a read-only second look at fees, trading, risk, and diversification. It shows you what deserves attention and the questions to take to your advisor. It is not here to replace a good advisor. It is here so you can see what is going on, and so no family has to find out the hard way.</p>
+                        <p class="text-slate-200">— Darrell, founder. Questions? <a href="{{ route('contact') }}" class="font-semibold text-blue-300 hover:text-white" data-track="contact_click" data-track-location="founder">Contact Helmio</a> and a real person replies.</p>
+                    </div>
+                    <p class="mt-5 text-sm leading-6 text-slate-400">Helmio provides monitoring and informational analysis. It is not investment, tax, legal, or accounting advice.</p>
+                    <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+                        <a href="{{ route('register') }}" class="inline-flex items-center justify-center rounded-2xl bg-blue-600 px-6 py-3.5 text-base font-semibold text-white shadow-xl shadow-blue-950/30 transition hover:bg-blue-500" data-track="founder_cta_click" data-track-location="founder" data-track-label="Start free trial" data-track-variant="{{ $heroVariant }}">Start free trial</a>
+                        <a href="{{ route('marketing.about') }}" class="inline-flex items-center justify-center rounded-2xl bg-white/[0.04] px-6 py-3.5 text-base font-semibold text-white ring-1 ring-inset ring-slate-800/70 transition hover:bg-white/[0.08]" data-track="cta_click" data-track-location="founder" data-track-label="About">Read the full story</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="faq" data-section="faq" class="border-b border-slate-800/70">
+            <div class="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
+                <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">Questions</p>
+                <h2 class="mt-4 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-5xl">Before you connect an account</h2>
+                <div class="mt-8 space-y-3">
+                    @foreach ($faqs as $faq)
+                        <details data-faq="{{ $faq[0] }}" class="rounded-2xl border border-slate-800 bg-slate-900/50 px-5 py-4">
+                            <summary class="cursor-pointer text-base font-semibold text-white">{{ $faq[1] }}</summary>
+                            <p class="mt-3 text-sm leading-6 text-slate-400">{{ $faq[2] }}</p>
+                        </details>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
         {{-- =====================================================
             FINAL CTA — REDESIGNED
         ====================================================== --}}
@@ -1126,8 +1244,8 @@
                         @auth
                             <a href="{{ route('dashboard') }}" class="inline-flex w-full items-center justify-center rounded-2xl bg-white px-7 py-4 font-semibold text-blue-800 shadow-xl transition hover:-translate-y-0.5 hover:bg-blue-50">Open dashboard</a>
                         @else
-                            <a href="{{ route('register') }}" class="inline-flex w-full items-center justify-center rounded-2xl bg-white px-7 py-4 font-semibold text-blue-800 shadow-xl transition hover:-translate-y-0.5 hover:bg-blue-50">Start your free trial</a>
-                            <p class="mt-3 text-center text-xs text-blue-100/70">Read-only. No trading authority.</p>
+                            <a href="{{ route('register') }}" class="inline-flex w-full items-center justify-center rounded-2xl bg-white px-7 py-4 font-semibold text-blue-800 shadow-xl transition hover:-translate-y-0.5 hover:bg-blue-50" data-track="cta_click" data-track-location="final" data-track-label="Start free trial" data-track-variant="{{ $heroVariant }}">Start free trial</a>
+                            <p class="mt-3 text-center text-xs leading-5 text-blue-100/70">Read-only. No trading authority. Not investment advice. A card is added at checkout, after you connect an account.</p>
                         @endauth
                     </div>
                 </div>
@@ -1197,8 +1315,11 @@
                         <a
                             href="{{ route('register') }}"
                             class="text-slate-400 transition hover:text-white"
+                            data-track="cta_click"
+                            data-track-location="footer"
+                            data-track-label="Start free trial"
                         >
-                            Get started
+                            Start free trial
                         </a>
                     @else
                         <a
@@ -1252,6 +1373,22 @@
                     >
                         Security
                     </a>
+
+                    <a
+                        href="{{ route('marketing.about') }}"
+                        class="text-slate-400 transition hover:text-white"
+                    >
+                        About
+                    </a>
+
+                    @foreach ($topics as $topic)
+                        <a
+                            href="{{ $topic[1] }}"
+                            class="text-slate-400 transition hover:text-white"
+                        >
+                            {{ $topic[0] }}
+                        </a>
+                    @endforeach
                 </div>
 
             </div>
@@ -1261,7 +1398,7 @@
             <div
                 class="hidden gap-10
                        sm:grid sm:grid-cols-2
-                       lg:grid-cols-4"
+                       lg:grid-cols-5"
             >
 
                 <div>
@@ -1355,6 +1492,24 @@
 
                 <div>
                     <p class="text-sm font-semibold text-white">
+                        Guides
+                    </p>
+
+                    <div class="mt-4 space-y-3 text-sm">
+                        @foreach ($topics as $topic)
+                            <a
+                                href="{{ $topic[1] }}"
+                                class="block text-slate-400 transition hover:text-white"
+                            >
+                                {{ $topic[0] }}
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+
+
+                <div>
+                    <p class="text-sm font-semibold text-white">
                         Account
                     </p>
 
@@ -1365,8 +1520,11 @@
                                 href="{{ route('register') }}"
                                 class="block text-slate-400
                                        transition hover:text-white"
+                                data-track="cta_click"
+                                data-track-location="footer"
+                                data-track-label="Start free trial"
                             >
-                                Start Free Trial
+                                Start free trial
                             </a>
 
                             <a
@@ -1414,9 +1572,19 @@
                     <div class="mt-4 space-y-3 text-sm">
 
                         <a
+                            href="{{ route('marketing.about') }}"
+                            class="block text-slate-400
+                                   transition hover:text-white"
+                        >
+                            About
+                        </a>
+
+                        <a
                             href="{{ route('contact') }}"
                             class="block text-slate-400
                                    transition hover:text-white"
+                            data-track="contact_click"
+                            data-track-location="footer"
                         >
                             Contact
                         </a>

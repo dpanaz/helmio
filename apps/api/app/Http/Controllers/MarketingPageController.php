@@ -68,4 +68,9 @@ class MarketingPageController extends Controller
             'marketing.security',
         );
     }
+
+    public function about(): View
+    {
+        return view('marketing.about');
+    }
 }

@@ -22,6 +22,15 @@
         @yield('title', 'Helmio')
     </title>
 
+    <link rel="canonical" href="@yield('canonical', url()->current())">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Helmio">
+    <meta property="og:title" content="@yield('title', 'Helmio')">
+    <meta property="og:description" content="@yield('meta_description', 'Helmio provides independent investment oversight for investors.')">
+    <meta property="og:url" content="@yield('canonical', url()->current())">
+    <meta name="twitter:card" content="summary">
+
     {{-- Favicons --}}
     <link
         rel="icon"
@@ -51,6 +60,8 @@
         'resources/css/app.css',
         'resources/js/app.js',
     ])
+
+    @include('partials.analytics')
 </head>
 
 <body
@@ -212,9 +223,10 @@
                     class="mt-8 border-t border-slate-800 pt-6 text-xs leading-6 text-slate-600"
                 >
                     <p>
-                        © {{ date('Y') }} Helmio. Helmio provides monitoring
+                        © {{ date('Y') }} Helmio.                         Helmio provides monitoring
                         and informational analysis and does not provide
                         investment, tax, legal, or accounting advice.
+                        Connections are read-only and cannot trade or move money.
                     </p>
                 </div>
             </div>
