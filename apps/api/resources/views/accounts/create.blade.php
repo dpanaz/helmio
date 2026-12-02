@@ -13,8 +13,8 @@
                 Connect an investment account
             </h2>
 
-            <p class="mt-2 text-sm text-slate-400">
-                Add a manual account for testing or portfolio monitoring.
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+                Most people connect a brokerage instead. Use this form only when you want to type an account in yourself. Helmio still cannot place trades or move money.
             </p>
         </div>
     </x-slot>
@@ -49,15 +49,14 @@
 
                         <div>
                             <p class="font-semibold text-white">
-                                Manual account connection
+                                Type an account in yourself
                             </p>
 
                             <p
                                 class="mt-2 text-sm leading-6 text-slate-400"
                             >
-                                Use this to enter an account manually.
-                                Helmio uses read-only monitoring and never
-                                requests trading authority.
+                                <a href="{{ route('brokerage-connections.create') }}" class="font-semibold text-blue-300 underline">Connect a brokerage</a>
+                                if the account is at a firm Helmio can reach. This form does not place trades or move money.
                             </p>
                         </div>
                     </div>

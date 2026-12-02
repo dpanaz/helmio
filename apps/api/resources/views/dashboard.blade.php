@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="text-2xl font-semibold text-white">Your portfolio overview</h2></x-slot>
+    <x-slot name="header"><h2 class="text-2xl font-semibold text-white">Your portfolio</h2></x-slot>
     {{-- Server-rendered graphs appear on initial HTML load; animation needs no JavaScript or scroll event. --}}
     <style>
         @keyframes helmio-graph-reveal {
@@ -40,12 +40,13 @@
             @endif
             <div class="flex flex-wrap items-end justify-between gap-4 pb-2">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">Helmio dashboard</p>
-                    <h1 class="mt-2 text-3xl font-semibold tracking-tight text-white">Your investment overview</h1>
-                    <p class="mt-2 text-sm text-slate-400">Your portfolio health, priorities, and next steps in one place.</p>
+                    <h1 class="text-3xl font-semibold tracking-tight text-white">How your portfolio looks</h1>
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Helmio looks at costs, risk, and trading. It cannot place trades or move money. A higher score means fewer concerns in what Helmio could measure. It is not a forecast of returns.</p>
                 </div>
-                <a href="{{ route('accounts.index') }}" class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-blue-200 hover:border-blue-500">View accounts →</a>
-                <a href="{{ route('statements.create') }}" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500">Upload a statement</a>
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('accounts.index') }}" class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-blue-200 hover:border-blue-500">View accounts</a>
+                    <a href="{{ route('statements.create') }}" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500">Upload a statement</a>
+                </div>
             </div>
 
             @php
@@ -80,7 +81,7 @@
                     <div class="flex flex-col items-center px-6 pt-9 text-center">
                     <p class="text-sm font-semibold uppercase tracking-[0.16em] text-blue-300">Your Helm Score</p>
                     @php
-                        $dialColor = match (true) { ! is_numeric($dashboardScore) => '#64748b', (float) $dashboardScore >= 80 => '#22c55e', (float) $dashboardScore >= 70 => '#3b82f6', (float) $dashboardScore >= 60 => '#f59e0b', (float) $dashboardScore >= 40 => '#f97316', default => '#ef4444' };
+                        $dialColor = \App\Support\ScoreBand::color(is_numeric($dashboardScore) ? (float) $dashboardScore : null);
                         $dialPercent = is_numeric($dashboardScore) ? min(100, max(0, (float) $dashboardScore)) : 0;
                     @endphp
                     <div class="helmio-score-dial relative mt-5 flex h-60 w-60 items-center justify-center" role="img" aria-label="Helm Score: {{ is_numeric($dashboardScore) ? round($dashboardScore).' out of 100' : 'Not assessed' }}">
@@ -98,8 +99,8 @@
                             <span class="mt-1 text-xs text-slate-400">{{ is_numeric($dashboardScore) ? 'out of 100' : 'Not assessed' }}</span>
                         </div>
                     </div>
-                    <p class="mt-5 text-lg font-semibold text-white">{{ is_numeric($dashboardScore) ? data_get($dashboardHelm, 'overall_label', 'Based on available data') : 'Building your score' }}</p>
-                    <p class="mt-2 text-xs text-slate-400">Based on available portfolio data</p>
+                    <p class="mt-5 text-lg font-semibold text-white">{{ is_numeric($dashboardScore) ? data_get($dashboardHelm, 'overall_label', \App\Support\ScoreBand::label((float) $dashboardScore)) : 'Building your score' }}</p>
+                    <p class="mt-2 max-w-xs text-xs leading-5 text-slate-400">Based on the portfolio data Helmio has. Missing information is not scored as zero.</p>
                     </div>
                     <div class="mt-7 w-full border-t border-white/10 px-6 pb-8 pt-6">
                     @php
@@ -143,7 +144,7 @@
                                 @endphp
                                 <div>
                                     <div class="mb-1 flex justify-between text-xs text-slate-300">
-                                        <span>{{ $key === 'risk' ? 'Risk Management' : str($key)->replace('_', ' ')->title() }}</span>
+                                        <span>{{ \App\Support\ScoreBand::categoryName($key) }}</span>
                                         <span class="tabular-nums">{{ $breakdownHasScore ? round($breakdownScore) : '—' }}</span>
                                     </div>
                                     <div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
@@ -166,12 +167,11 @@
                             <p class="mt-1 text-sm text-slate-400">See which areas need attention at a glance.</p>
                         </div>
                         <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-300" aria-label="Score color legend">
-                            <span><span class="text-emerald-400">●</span> Strong 80+</span>
-                            <span><span class="text-blue-400">●</span> Good 70–79</span>
-                            <span><span class="text-amber-400">●</span> Watch 60–69</span>
-                            <span><span class="text-orange-400">●</span> Concern 40–59</span>
-                            <span><span class="text-red-400">●</span> Critical 0–39</span>
-                            <span><span class="text-slate-400">●</span> Unknown</span>
+                            <span><span class="text-emerald-400">●</span> Excellent or very good, 80+</span>
+                            <span><span class="text-blue-400">●</span> Good, 70–79</span>
+                            <span><span class="text-amber-400">●</span> Fair, 60–69</span>
+                            <span><span class="text-orange-400">●</span> Needs attention, 40–59</span>
+                            <span><span class="text-red-400">●</span> Action recommended, under 40</span>
                         </div>
                     </div>
                     @if ($dashboardCategories->isNotEmpty())
@@ -181,12 +181,12 @@
                                     $categoryScore = data_get($category, 'score');
                                     $categoryHasScore = is_numeric($categoryScore);
                                     $categoryPercent = $categoryHasScore ? min(100, max(0, (float) $categoryScore)) : 0;
-                                    $categoryColor = match (true) { ! $categoryHasScore => '#64748b', $categoryPercent >= 80 => '#22c55e', $categoryPercent >= 70 => '#3b82f6', $categoryPercent >= 60 => '#f59e0b', $categoryPercent >= 40 => '#f97316', default => '#ef4444' };
-                                    $categoryStatus = match (true) { ! $categoryHasScore => 'Not assessed', $categoryPercent >= 80 => 'Strong', $categoryPercent >= 70 => 'Good', $categoryPercent >= 60 => 'Watch', $categoryPercent >= 40 => 'Concern', default => 'Critical' };
+                                    $categoryColor = \App\Support\ScoreBand::color($categoryHasScore ? (float) $categoryScore : null);
+                                    $categoryStatus = \App\Support\ScoreBand::label($categoryHasScore ? (float) $categoryScore : null);
                                 @endphp
                                 <a href="{{ route('dashboard.categories.show', $key) }}" class="block rounded-xl px-2 py-1 transition hover:bg-slate-800/70">
                                     <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                                        <span class="font-semibold text-slate-100">{{ $key === 'risk' ? 'Risk Management' : str($key)->replace('_', ' ')->title() }}</span>
+                                        <span class="font-semibold text-slate-100">{{ \App\Support\ScoreBand::categoryName($key) }}</span>
                                         <span class="font-medium tabular-nums" style="color: {{ $categoryColor }}">{{ $categoryStatus }} · {{ $categoryHasScore ? round($categoryScore).'/100' : '—' }}</span>
                                     </div>
                                     <div class="h-2.5 overflow-hidden rounded-full bg-slate-800" role="meter" aria-label="{{ str($key)->replace('_', ' ')->title() }} score" aria-valuemin="0" aria-valuemax="100" @if ($categoryHasScore) aria-valuenow="{{ round($categoryPercent) }}" @else aria-valuetext="Not assessed" @endif>
@@ -222,7 +222,7 @@
                     @foreach ($advisorQuestions ?? [] as $item)
                         <li class="rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3">
                             <a href="{{ route('ask-helmio.create', ['question' => $item['question']]) }}" class="font-medium text-blue-200 hover:underline">{{ $item['question'] }}</a>
-                            <p class="mt-1 text-xs text-slate-500">{{ $item['source'] === 'review' ? 'From your latest review' : 'From your current portfolio' }} · Opens Ask Helmio</p>
+                            <p class="mt-1 text-xs text-slate-500">{{ $item['source'] === 'review' ? 'From your latest review' : 'From your current portfolio' }} · Opens a draft. Nothing is sent until you submit it.</p>
                         </li>
                     @endforeach
                 </ol>
@@ -240,9 +240,9 @@
                     <a class="mt-2 inline-block text-xs text-blue-300 hover:underline" href="{{ route('accounts.index') }}">Manage accounts →</a>
                 </div>
                 <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-lg">
-                    <p class="text-sm text-slate-400">Items to review</p>
+                    <p class="text-sm text-slate-400">Things to look at</p>
                     <p class="mt-3 text-3xl font-semibold text-white">{{ $dashboardFindings->count() }}</p>
-                    <p class="mt-2 text-xs text-slate-400">Open findings shown in this review</p>
+                    <p class="mt-2 text-xs text-slate-400">Worth a closer look</p>
                 </div>
             </section>
 

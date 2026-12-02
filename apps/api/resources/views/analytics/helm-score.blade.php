@@ -9,9 +9,8 @@
                 Helm Score
             </h2>
 
-            <p class="mt-2 text-sm text-slate-400">
-                A consolidated view of portfolio costs, diversification,
-                performance, risk, trading, and tax efficiency.
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+                One number for the portfolio Helmio can see. The same words are used on your dashboard. It is not a forecast of returns.
             </p>
         </div>
     </x-slot>
@@ -47,13 +46,9 @@
         $overallScore =
             $helmScore['overall_score'];
 
-        $overallColor = match (true) {
-            $overallScore === null => '#64748b',
-            $overallScore >= 80 => '#10b981',
-            $overallScore >= 60 => '#3b82f6',
-            $overallScore >= 40 => '#f59e0b',
-            default => '#ef4444',
-        };
+        $overallColor = \App\Support\ScoreBand::color(
+            is_numeric($overallScore) ? (float) $overallScore : null
+        );
     @endphp
 
     <div class="bg-slate-950 py-8">
@@ -84,9 +79,7 @@
                             </div>
 
                             <p class="mt-5 max-w-2xl text-sm leading-7 text-slate-400">
-                                Your overall Helm Score combines completed
-                                analytics categories. Scores remain provisional
-                                until all categories have sufficient supporting data.
+                                This combines the areas Helmio could measure. A missing area is left out. It is not counted as zero, and it is not a promise that everything is fine.
                             </p>
                         @else
                             <p class="mt-5 text-3xl font-semibold text-white">
@@ -141,38 +134,23 @@
                     @php
                         $score = $category['score'];
 
+                        $bandScore = is_numeric($score) ? (float) $score : null;
+                        $bandLabel = \App\Support\ScoreBand::label($bandScore);
                         $toneClass = match (true) {
-                            $score === null =>
-                                'border-slate-800',
-
-                            $score >= 80 =>
-                                'border-emerald-500/25',
-
-                            $score >= 60 =>
-                                'border-blue-500/25',
-
-                            $score >= 40 =>
-                                'border-amber-500/25',
-
-                            default =>
-                                'border-red-500/25',
+                            $bandScore === null => 'border-slate-800',
+                            $bandScore >= 80 => 'border-emerald-500/25',
+                            $bandScore >= 70 => 'border-blue-500/25',
+                            $bandScore >= 60 => 'border-amber-500/25',
+                            $bandScore >= 40 => 'border-orange-500/25',
+                            default => 'border-red-500/25',
                         };
-
                         $badgeClass = match (true) {
-                            $score === null =>
-                                'bg-slate-800 text-slate-500',
-
-                            $score >= 80 =>
-                                'bg-emerald-500/10 text-emerald-300',
-
-                            $score >= 60 =>
-                                'bg-blue-500/10 text-blue-300',
-
-                            $score >= 40 =>
-                                'bg-amber-500/10 text-amber-300',
-
-                            default =>
-                                'bg-red-500/10 text-red-300',
+                            $bandScore === null => 'bg-slate-800 text-slate-500',
+                            $bandScore >= 80 => 'bg-emerald-500/10 text-emerald-300',
+                            $bandScore >= 70 => 'bg-blue-500/10 text-blue-300',
+                            $bandScore >= 60 => 'bg-amber-500/10 text-amber-300',
+                            $bandScore >= 40 => 'bg-orange-500/10 text-orange-300',
+                            default => 'bg-red-500/10 text-red-300',
                         };
                     @endphp
 
@@ -182,7 +160,7 @@
                         <div class="flex items-start justify-between gap-4">
                             <div>
                                 <p class="text-xs font-semibold uppercase tracking-widest text-slate-600">
-                                    {{ str($key)->replace('_', ' ')->title() }}
+                                    {{ \App\Support\ScoreBand::categoryName($key) }} · {{ $bandLabel }}
                                 </p>
 
                                 <p class="mt-2 text-lg font-semibold text-white">
