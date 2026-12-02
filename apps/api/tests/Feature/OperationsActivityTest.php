@@ -141,6 +141,31 @@ class OperationsActivityTest extends TestCase
         $response->assertSee('Latest 20 of 30 in this period.');
     }
 
+    public function test_failed_jobs_are_paginated(): void
+    {
+        for ($i = 0; $i < 30; $i++) {
+            DB::table('failed_jobs')->insert([
+                'uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'connection' => 'database',
+                'queue' => 'default',
+                'payload' => '{}',
+                'exception' => $i === 29
+                    ? 'Oldest retained failure marker'
+                    : 'Recent failure '.$i,
+                'failed_at' => now()->subMinutes($i),
+            ]);
+        }
+
+        $page = $this->actingAs($this->admin())
+            ->get(route('admin.operations.index', ['failed_page' => 2]))
+            ->assertOk()
+            ->assertSee('Oldest retained failure marker')
+            ->assertDontSee('Recent failure 0');
+
+        $this->assertCount(5, $page->viewData('failedJobs'));
+        $this->assertSame(30, $page->viewData('failedJobCount'));
+    }
+
     public function test_empty_state_and_existing_staff_access_are_preserved(): void
     {
         $this->get(route('admin.operations.index'))->assertRedirect(route('login'));

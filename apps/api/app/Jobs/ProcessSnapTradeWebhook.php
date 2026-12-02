@@ -317,7 +317,13 @@ class ProcessSnapTradeWebhook implements ShouldQueue
 
         if (
             $connection === null
-            || $connection->user === null
+            || $connection->needsReauthorization()
+        ) {
+            return;
+        }
+
+        if (
+            $connection->user === null
         ) {
             throw new RuntimeException(
                 'Unable to resolve the Helmio user after brokerage synchronization.'

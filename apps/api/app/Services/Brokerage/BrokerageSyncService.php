@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
 use App\Jobs\GenerateAiPortfolioInsight;
+use App\Notifications\BrokerageSyncFailedNotification;
+use App\Support\SafeFailureMessage;
 
 class BrokerageSyncService
 {
@@ -41,6 +43,14 @@ class BrokerageSyncService
         BrokerageConnection $connection,
         string $trigger = 'manual',
     ): array {
+        if ($connection->needsReauthorization()) {
+            return [
+                'accounts' => 0,
+                'positions' => 0,
+                'transactions' => 0,
+            ];
+        }
+
         $startedAt = now();
         $startedAtFloat = microtime(true);
 
@@ -264,6 +274,16 @@ class BrokerageSyncService
 
 return $stats;
         } catch (Throwable $exception) {
+            if (BrokerageAuthorizationFailure::detected($exception)) {
+                $this->markReauthorizationRequired(
+                    $connection,
+                    $syncRun,
+                    $exception,
+                );
+
+                return $stats;
+            }
+
             $finishedAt = now();
 
             $durationMs = (int) round(
@@ -280,8 +300,8 @@ return $stats;
                 'last_synced_at' =>
                     $finishedAt,
 
-                'last_error' =>
-                    \App\Support\SafeFailureMessage::redact($exception->getMessage()),
+            'last_error' =>
+                SafeFailureMessage::redact($exception->getMessage()),
             ]);
 
             $syncRun->update([
@@ -304,7 +324,7 @@ return $stats;
                     $durationMs,
 
                 'error_message' =>
-                    \App\Support\SafeFailureMessage::redact($exception->getMessage()),
+                    SafeFailureMessage::redact($exception->getMessage()),
 
                 'metadata' => [
                     'trigger' =>
@@ -317,6 +337,70 @@ return $stats;
 
             throw $exception;
         }
+    }
+
+    public function markReauthorizationRequired(
+        BrokerageConnection $connection,
+        ?BrokerageSyncRun $syncRun,
+        Throwable $exception,
+    ): void {
+        $connection->loadMissing('user');
+
+        $alreadyMarked = $connection->needsReauthorization();
+        $message = 'This brokerage connection needs to be reauthorized before Helmio can sync it.';
+        $metadata = $connection->metadata ?? [];
+
+        $connection->update([
+            'status' => BrokerageConnection::STATUS_REAUTHORIZATION_REQUIRED,
+            'disabled_at' => $connection->disabled_at ?? now(),
+            'last_synced_at' => now(),
+            'last_error' => $message,
+            'metadata' => array_merge($metadata, [
+                'needs_reauthorization' => true,
+                'reauthorization_required_at' =>
+                    $metadata['reauthorization_required_at']
+                    ?? now()->toIso8601String(),
+            ]),
+        ]);
+
+        $redacted = SafeFailureMessage::redact($exception->getMessage());
+
+        if ($syncRun !== null) {
+            $syncRun->update([
+                'status' => BrokerageSyncRun::STATUS_FAILED,
+                'finished_at' => now(),
+                'error_message' => $redacted,
+                'metadata' => array_merge($syncRun->metadata ?? [], [
+                    'exception_class' => $exception::class,
+                    'needs_reauthorization' => true,
+                ]),
+            ]);
+        } elseif (! $alreadyMarked) {
+            BrokerageSyncRun::query()->create([
+                'brokerage_connection_id' => $connection->id,
+                'user_id' => $connection->user_id,
+                'provider' => $connection->provider,
+                'status' => BrokerageSyncRun::STATUS_FAILED,
+                'started_at' => now(),
+                'finished_at' => now(),
+                'error_message' => $redacted,
+                'metadata' => [
+                    'exception_class' => $exception::class,
+                    'needs_reauthorization' => true,
+                ],
+            ]);
+        }
+
+        if ($alreadyMarked || $connection->user === null) {
+            return;
+        }
+
+        $connection->user->notify(
+            new BrokerageSyncFailedNotification(
+                $connection->fresh() ?? $connection,
+                $message,
+            ),
+        );
     }
 
     private function syncAccount(

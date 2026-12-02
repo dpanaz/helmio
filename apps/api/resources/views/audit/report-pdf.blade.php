@@ -556,7 +556,9 @@
 <body>
     @php
         // Queued notifications can contain report data serialized before findings
-        // were included. Render the report even when that older field is absent.
+        // or accounts were included. An empty collection still renders the report.
+        $accounts = collect($accounts ?? []);
+        $user = $user ?? ($auditRun ?? null)?->user ?? null;
         $findings = $findings ?? ($auditRun ?? null)?->findings ?? collect();
         /*
          * Support both the legacy Audit service shape and the newer
@@ -806,7 +808,7 @@
                     </p>
 
                     <p class="cover-footer-value">
-                        {{ $user->name }}
+                        {{ $user?->name ?? 'Investor' }}
                     </p>
                 </td>
 

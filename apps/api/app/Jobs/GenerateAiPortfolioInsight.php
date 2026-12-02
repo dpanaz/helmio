@@ -2,14 +2,18 @@
 
 namespace App\Jobs;
 
+use App\Contracts\AI\AiInsightProviderInterface;
 use App\Models\AiInsightRun;
 use App\Models\User;
 use App\Models\PortfolioAnalysisRun;
+use App\Services\AI\AiPortfolioContextService;
 use App\Services\AI\AiPortfolioInsightService;
+use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Throwable;
 
 class GenerateAiPortfolioInsight implements
     ShouldQueue,
@@ -19,11 +23,27 @@ class GenerateAiPortfolioInsight implements
 
     public int $uniqueFor = 300;
 
+    /*
+     * retryUntil() takes precedence over this count while analytics is
+     * still running. Real exceptions are still capped by $maxExceptions.
+     */
     public int $tries = 120;
 
     public int $maxExceptions = 3;
 
-    public int $timeout = 300;
+    /*
+     * OpenAI's HTTP timeout is 90s. Stay above that and below the queue
+     * connection retry_after (390s) so the worker does not re-pick the job
+     * while the provider call is still in flight.
+     */
+    public int $timeout = 150;
+
+    public function retryUntil(): DateTimeInterface
+    {
+        // Portfolio analytics can pause on market-data credits for days.
+        // Waiting here must not exhaust $tries before that run finishes.
+        return now()->addDays(7);
+    }
 
     public function __construct(
         public readonly int $userId,
@@ -66,7 +86,7 @@ class GenerateAiPortfolioInsight implements
         $analysis = PortfolioAnalysisRun::query()->where('user_id', $this->userId)->latest('id')->first();
         if ($analysis !== null && $analysis->status !== PortfolioAnalysisRun::STATUS_READY) {
             if ($analysis->status !== PortfolioAnalysisRun::STATUS_FAILED) {
-                $this->release(15);
+                $this->release(120);
             }
             return;
         }
@@ -107,6 +127,45 @@ class GenerateAiPortfolioInsight implements
         $insightService->generate(
             $user,
         );
+    }
+
+    public function failed(
+        ?Throwable $exception,
+    ): void {
+        if (User::query()->whereKey($this->userId)->doesntExist()) {
+            return;
+        }
+
+        $providerName = 'unrecorded';
+        $model = null;
+
+        try {
+            $provider = app(AiInsightProviderInterface::class);
+            $providerName = $provider->providerName();
+            $model = $provider->modelName();
+        } catch (Throwable) {
+            // Record the failure even when the provider cannot be resolved.
+        }
+
+        AiInsightRun::query()->create([
+            'user_id' => $this->userId,
+            'provider' => $providerName,
+            'model' => $model,
+            'status' => AiInsightRun::STATUS_FAILED,
+            'is_stale' => false,
+            'context_version' => AiPortfolioContextService::CONTEXT_VERSION,
+            'prompt_version' => AiPortfolioInsightService::PROMPT_VERSION,
+            'headline' => 'Insight generation failed',
+            'summary' => 'Helmio could not generate the portfolio insight.',
+            'priorities' => [],
+            'positive_changes' => [],
+            'limitations' => [],
+            'context_snapshot' => [],
+            'response_payload' => null,
+            'generated_at' => now(),
+            'error_message' => $exception?->getMessage()
+                ?? 'Portfolio insight generation failed before it could finish.',
+        ]);
     }
 
     /**

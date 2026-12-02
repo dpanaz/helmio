@@ -14,6 +14,7 @@ class BrokerageConnection extends Model
     public const STATUS_DISABLED = 'disabled';
     public const STATUS_ERROR = 'error';
     public const STATUS_DISCONNECTED = 'disconnected';
+    public const STATUS_REAUTHORIZATION_REQUIRED = 'reauthorization_required';
 
     protected $fillable = [
         'user_id',
@@ -78,9 +79,16 @@ class BrokerageConnection extends Model
             [
                 self::STATUS_DISABLED,
                 self::STATUS_ERROR,
+                self::STATUS_REAUTHORIZATION_REQUIRED,
             ],
             true,
         );
+    }
+
+    public function needsReauthorization(): bool
+    {
+        return $this->status === self::STATUS_REAUTHORIZATION_REQUIRED
+            || (bool) data_get($this->metadata, 'needs_reauthorization');
     }
 
     public function isStale(): bool
@@ -114,6 +122,7 @@ class BrokerageConnection extends Model
                     self::STATUS_ERROR,
                     self::STATUS_DISABLED,
                     self::STATUS_DISCONNECTED,
+                    self::STATUS_REAUTHORIZATION_REQUIRED,
                 ],
                 true,
             )

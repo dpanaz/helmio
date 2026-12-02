@@ -22,7 +22,13 @@ class BuildPortfolioAnalytics implements ShouldQueue
 
     public int $maxExceptions = 3;
 
-    public int $timeout = 900;
+    /*
+     * One attempt imports at most a few Twelve Data symbols, then either
+     * finishes the preloaded valuation history or releases to continue.
+     * Keep this below the database/redis queue retry_after (390s) so a
+     * running attempt is not reserved again.
+     */
+    public int $timeout = 300;
 
     public function __construct(
         public readonly int $analysisRunId,
@@ -111,6 +117,12 @@ class BuildPortfolioAnalytics implements ShouldQueue
                     ? $exception->retryAfterSeconds
                     : TwelveDataRateLimited::retryDelayFor($exception->response),
             );
+
+            return;
+        }
+
+        if (($result['deferred_price_imports'] ?? 0) > 0) {
+            $this->release(10);
 
             return;
         }

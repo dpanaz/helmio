@@ -40,7 +40,15 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
+            /*
+             * Must stay above every queued job's $timeout. The previous 90s
+             * default released BuildPortfolioAnalytics (900s) and
+             * GenerateAiPortfolioInsight (300s) while they were still running,
+             * so workers re-picked them and they timed out or exhausted attempts.
+             * On Laravel Cloud, set DB_QUEUE_RETRY_AFTER to at least this value
+             * if it is overridden, and set the worker timeout to 0 or >= this.
+             */
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 390),
             'after_commit' => false,
         ],
 
@@ -68,7 +76,12 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            /*
+             * Same constraint as the database connection: retry_after must
+             * exceed the longest job $timeout. Override REDIS_QUEUE_RETRY_AFTER
+             * on Laravel Cloud only when the value stays >= 390.
+             */
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 390),
             'block_for' => null,
             'after_commit' => false,
         ],

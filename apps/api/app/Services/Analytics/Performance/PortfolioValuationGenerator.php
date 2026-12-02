@@ -4,14 +4,23 @@ namespace App\Services\Analytics\Performance;
 
 use App\Models\Holding;
 use App\Models\InvestmentAccount;
+use App\Models\InvestmentTransaction;
 use App\Models\PortfolioValuation;
+use App\Models\SecurityPrice;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Carbon\CarbonPeriod;
 use Illuminate\Support\Collection;
 use RuntimeException;
 
 class PortfolioValuationGenerator
 {
+    /**
+     * @var array<string, PortfolioValuation>|null
+     */
+    private ?array $valuationCache = null;
+
     public function __construct(
         private readonly PortfolioCashFlowService $cashFlowService,
         private readonly HistoricalPriceService $historicalPriceService,
@@ -38,6 +47,123 @@ class PortfolioValuationGenerator
             ->with('holdings.security')
             ->get();
 
+        return $this->generateForLoadedAccounts(
+            $user,
+            $accounts,
+            $valuationDate,
+        );
+    }
+
+    /**
+     * Build weekday valuations for a range from one read of accounts,
+     * transactions, prices, and existing rows.
+     *
+     * @return array{valuation_count: int, valuation_errors: list<array{date: string, message: string}>}
+     */
+    public function generateForUserBetween(
+        User $user,
+        CarbonInterface $startDate,
+        CarbonInterface $endDate,
+    ): array {
+        $accounts = InvestmentAccount::query()
+            ->where('user_id', $user->id)
+            ->with('holdings.security')
+            ->get();
+
+        $accountIds = $accounts->pluck('id')->all();
+
+        $transactions = $accountIds === []
+            ? collect()
+            : InvestmentTransaction::query()
+                ->whereIn('investment_account_id', $accountIds)
+                ->get();
+
+        $securityIds = $accounts
+            ->flatMap(
+                fn (InvestmentAccount $account) =>
+                    $account->holdings->pluck('security_id')
+            )
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $prices = $securityIds === []
+            ? collect()
+            : SecurityPrice::query()
+                ->whereIn('security_id', $securityIds)
+                ->where(
+                    'price_date',
+                    '<=',
+                    $endDate->toDateString(),
+                )
+                ->get();
+
+        $existing = PortfolioValuation::query()
+            ->where('user_id', $user->id)
+            ->whereBetween('valuation_date', [
+                $startDate->toDateString(),
+                $endDate->toDateString(),
+            ])
+            ->get();
+
+        $this->historicalQuantityService->preload($transactions);
+        $this->historicalCashBalanceService->preload($transactions);
+        $this->cashFlowService->preload($transactions);
+        $this->historicalPriceService->preload($prices);
+        $this->rememberValuations($existing);
+
+        try {
+            $count = 0;
+            $errors = [];
+
+            foreach (CarbonPeriod::create($startDate, '1 day', $endDate) as $date) {
+                $valuationDate = CarbonImmutable::parse($date->toDateString());
+
+                if ($valuationDate->isWeekend()) {
+                    continue;
+                }
+
+                try {
+                    $this->generateForLoadedAccounts(
+                        $user,
+                        $accounts,
+                        $valuationDate,
+                    );
+
+                    $count++;
+                } catch (\Throwable $exception) {
+                    report($exception);
+
+                    $errors[] = [
+                        'date' => $valuationDate->toDateString(),
+                        'message' => $exception->getMessage(),
+                    ];
+                }
+            }
+
+            return [
+                'valuation_count' => $count,
+                'valuation_errors' => $errors,
+            ];
+        } finally {
+            $this->historicalQuantityService->clearPreload();
+            $this->historicalCashBalanceService->clearPreload();
+            $this->cashFlowService->clearPreload();
+            $this->historicalPriceService->clearPreload();
+            $this->valuationCache = null;
+        }
+    }
+
+    /**
+     * @param Collection<int, InvestmentAccount> $accounts
+     * @return array<string, mixed>
+     */
+    private function generateForLoadedAccounts(
+        User $user,
+        Collection $accounts,
+        CarbonInterface $valuationDate
+    ): array {
         $accountValuations = collect();
 
         foreach ($accounts as $account) {
@@ -295,17 +421,11 @@ class PortfolioValuationGenerator
                 date: $valuationDate,
             );
 
-        $valuation = PortfolioValuation::query()
-            ->where('user_id', $account->user_id)
-            ->where(
-                'investment_account_id',
-                $account->id
-            )
-            ->whereDate(
-                'valuation_date',
-                $valuationDate->toDateString()
-            )
-            ->first();
+        $valuation = $this->findValuation(
+            $account->user_id,
+            $account->id,
+            $valuationDate,
+        );
 
         /*
          * Critical guard:
@@ -326,6 +446,7 @@ class PortfolioValuationGenerator
                 && $valuation->source === 'generated'
             ) {
                 $valuation->delete();
+                $this->forgetValuation($valuation);
             }
 
             /*
@@ -430,7 +551,10 @@ class PortfolioValuationGenerator
 
         $valuation->save();
 
-        return $valuation->refresh();
+        $saved = $valuation->refresh();
+        $this->rememberValuation($saved);
+
+        return $saved;
     }
 
     /**
@@ -445,14 +569,11 @@ class PortfolioValuationGenerator
         Collection $accountValuations,
         CarbonInterface $valuationDate
     ): ?PortfolioValuation {
-        $existingValuation = PortfolioValuation::query()
-            ->where('user_id', $user->id)
-            ->whereNull('investment_account_id')
-            ->whereDate(
-                'valuation_date',
-                $valuationDate->toDateString()
-            )
-            ->first();
+        $existingValuation = $this->findValuation(
+            $user->id,
+            null,
+            $valuationDate,
+        );
 
         /*
          * If no account qualifies for performance/risk history on this
@@ -464,6 +585,7 @@ class PortfolioValuationGenerator
                 && $existingValuation->source === 'generated'
             ) {
                 $existingValuation->delete();
+                $this->forgetValuation($existingValuation);
             }
 
             if (
@@ -599,6 +721,7 @@ class PortfolioValuationGenerator
                 && $existingValuation->source === 'generated'
             ) {
                 $existingValuation->delete();
+                $this->forgetValuation($existingValuation);
             }
 
             if (
@@ -679,7 +802,10 @@ class PortfolioValuationGenerator
 
         $valuation->save();
 
-        return $valuation->refresh();
+        $saved = $valuation->refresh();
+        $this->rememberValuation($saved);
+
+        return $saved;
     }
 
     /**
@@ -812,6 +938,79 @@ class PortfolioValuationGenerator
                 $holding->getAttribute('id') ?? 'unknown'
             )
         );
+    }
+
+    private function findValuation(
+        int $userId,
+        ?int $accountId,
+        CarbonInterface $date,
+    ): ?PortfolioValuation {
+        $day = $date->toDateString();
+
+        if ($this->valuationCache !== null) {
+            return $this->valuationCache[$this->valuationKey($accountId, $day)] ?? null;
+        }
+
+        $query = PortfolioValuation::query()
+            ->where('user_id', $userId)
+            ->whereDate('valuation_date', $day);
+
+        if ($accountId === null) {
+            $query->whereNull('investment_account_id');
+        } else {
+            $query->where('investment_account_id', $accountId);
+        }
+
+        return $query->first();
+    }
+
+    /**
+     * @param Collection<int, PortfolioValuation> $valuations
+     */
+    private function rememberValuations(Collection $valuations): void
+    {
+        $this->valuationCache = [];
+
+        foreach ($valuations as $valuation) {
+            $this->rememberValuation($valuation);
+        }
+    }
+
+    private function rememberValuation(PortfolioValuation $valuation): void
+    {
+        if ($this->valuationCache === null) {
+            return;
+        }
+
+        $day = $valuation->valuation_date instanceof CarbonInterface
+            ? $valuation->valuation_date->toDateString()
+            : (string) $valuation->valuation_date;
+
+        $this->valuationCache[$this->valuationKey(
+            $valuation->investment_account_id,
+            $day,
+        )] = $valuation;
+    }
+
+    private function forgetValuation(PortfolioValuation $valuation): void
+    {
+        if ($this->valuationCache === null) {
+            return;
+        }
+
+        $day = $valuation->valuation_date instanceof CarbonInterface
+            ? $valuation->valuation_date->toDateString()
+            : (string) $valuation->valuation_date;
+
+        unset($this->valuationCache[$this->valuationKey(
+            $valuation->investment_account_id,
+            $day,
+        )]);
+    }
+
+    private function valuationKey(?int $accountId, string $date): string
+    {
+        return ($accountId ?? 'portfolio').'|'.$date;
     }
 
 }

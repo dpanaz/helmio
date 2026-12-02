@@ -5,9 +5,42 @@ namespace App\Services\Analytics\Performance;
 use App\Models\Security;
 use App\Models\SecurityPrice;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 class HistoricalPriceService
 {
+    /**
+     * Prices for each security, ascending by date.
+     *
+     * @var array<int, list<SecurityPrice>>|null
+     */
+    private ?array $preloadedPrices = null;
+
+    /**
+     * @param Collection<int, SecurityPrice> $prices
+     */
+    public function preload(Collection $prices): void
+    {
+        $grouped = [];
+
+        $ordered = $prices->sortBy(
+            fn (SecurityPrice $price): string =>
+                $price->price_date->format('Y-m-d')
+                .sprintf('%020d', $price->id)
+        );
+
+        foreach ($ordered as $price) {
+            $grouped[$price->security_id][] = $price;
+        }
+
+        $this->preloadedPrices = $grouped;
+    }
+
+    public function clearPreload(): void
+    {
+        $this->preloadedPrices = null;
+    }
+
     /**
      * Get the best available security price on or before a date.
      *
@@ -22,6 +55,21 @@ class HistoricalPriceService
             ? $security->id
             : $security;
 
+        if ($this->preloadedPrices !== null) {
+            $match = null;
+            $target = $date->toDateString();
+
+            foreach ($this->preloadedPrices[$securityId] ?? [] as $price) {
+                if ($price->price_date->toDateString() > $target) {
+                    break;
+                }
+
+                $match = $price;
+            }
+
+            return $match;
+        }
+
         return SecurityPrice::query()
             ->where('security_id', $securityId)
             ->whereDate(
@@ -30,6 +78,7 @@ class HistoricalPriceService
                 $date->toDateString()
             )
             ->orderByDesc('price_date')
+            ->orderByDesc('id')
             ->first();
     }
 

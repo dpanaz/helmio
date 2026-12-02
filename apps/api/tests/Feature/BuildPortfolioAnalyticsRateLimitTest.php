@@ -75,4 +75,25 @@ class BuildPortfolioAnalyticsRateLimitTest extends TestCase
 
         $this->assertSame(PortfolioAnalysisRun::STATUS_SYNCING, $run->fresh()->status);
     }
+
+    public function test_partial_price_import_releases_without_finishing_the_run(): void
+    {
+        $user = User::factory()->create();
+        $run = PortfolioAnalysisRun::query()->create(['user_id' => $user->id]);
+        $pipeline = Mockery::mock(PortfolioAnalyticsPipelineService::class);
+        $pipeline->shouldReceive('run')->once()->andReturn([
+            'deferred_price_imports' => 4,
+        ]);
+        $queueJob = Mockery::mock(QueueJob::class);
+        $queueJob->shouldReceive('release')->once()->with(10);
+
+        $job = new BuildPortfolioAnalytics($run->id);
+        $retryAfter = (int) config('queue.connections.database.retry_after');
+        $this->assertLessThan($retryAfter, $job->timeout);
+
+        $job->setJob($queueJob)->handle($pipeline);
+
+        $this->assertNotSame(PortfolioAnalysisRun::STATUS_READY, $run->fresh()->status);
+        $this->assertNotSame(PortfolioAnalysisRun::STATUS_FAILED, $run->fresh()->status);
+    }
 }

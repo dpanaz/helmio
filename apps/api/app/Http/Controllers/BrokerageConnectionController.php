@@ -523,6 +523,16 @@ class BrokerageConnectionController extends Controller
                 'connection',
             );
 
+            $brokerageConnection = $brokerageConnection->fresh()
+                ?? $brokerageConnection;
+
+            if ($brokerageConnection->needsReauthorization()) {
+                return $this->redirectAfterFailure(
+                    $request,
+                    'This brokerage connection needs to be reauthorized before Helmio can sync it.',
+                );
+            }
+
             $analyticsDispatcher->dispatch(
                 user: $request->user(),
                 trigger: 'connection',
@@ -742,6 +752,15 @@ class BrokerageConnectionController extends Controller
                 $connection,
                 $trigger,
             );
+
+            $connection = $connection->fresh() ?? $connection;
+
+            if ($connection->needsReauthorization()) {
+                return $this->redirectAfterFailure(
+                    $request,
+                    'This brokerage connection needs to be reauthorized before Helmio can sync it.',
+                );
+            }
 
             $analyticsDispatcher->dispatch(
                 user: $request->user(),

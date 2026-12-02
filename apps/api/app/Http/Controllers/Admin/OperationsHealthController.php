@@ -11,6 +11,7 @@ use App\Models\StaffAuditLog;
 use App\Services\Operations\OperationsActivityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -21,8 +22,8 @@ class OperationsHealthController extends Controller
     public function index(OperationsActivityService $activity): View
     {
         $failedJobs = Schema::hasTable('failed_jobs')
-            ? DB::table('failed_jobs')->latest('failed_at')->limit(25)->get()
-            : collect();
+            ? DB::table('failed_jobs')->latest('failed_at')->latest('id')->paginate(25, pageName: 'failed_page')->withQueryString()
+            : new LengthAwarePaginator([], 0, 25, 1, ['pageName' => 'failed_page']);
 
         return view('admin.operations.index', [
             ...$activity->snapshot(),

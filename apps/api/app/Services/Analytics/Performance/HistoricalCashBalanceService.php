@@ -5,9 +5,35 @@ namespace App\Services\Analytics\Performance;
 use App\Models\InvestmentAccount;
 use App\Models\InvestmentTransaction;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 class HistoricalCashBalanceService
 {
+    /**
+     * @var array<int, Collection<int, InvestmentTransaction>>|null
+     */
+    private ?array $preloadedTransactions = null;
+
+    /**
+     * @param Collection<int, InvestmentTransaction> $transactions
+     */
+    public function preload(Collection $transactions): void
+    {
+        $grouped = [];
+
+        foreach ($transactions as $transaction) {
+            $grouped[$transaction->investment_account_id] ??= collect();
+            $grouped[$transaction->investment_account_id]->push($transaction);
+        }
+
+        $this->preloadedTransactions = $grouped;
+    }
+
+    public function clearPreload(): void
+    {
+        $this->preloadedTransactions = null;
+    }
+
     /**
      * Reconstruct an account's non-security cash balance on a historical date.
      *
@@ -26,8 +52,15 @@ class HistoricalCashBalanceService
         $currentCash =
             $this->currentCashBalance($account);
 
-        $futureNetCashMovement =
-            InvestmentTransaction::query()
+        $day = $date->toDateString();
+
+        $futureTransactions = $this->preloadedTransactions !== null
+            ? ($this->preloadedTransactions[$account->id] ?? collect())
+                ->filter(
+                    fn (InvestmentTransaction $transaction): bool =>
+                        $transaction->transaction_date->toDateString() > $day
+                )
+            : InvestmentTransaction::query()
                 ->where(
                     'investment_account_id',
                     $account->id,
@@ -35,9 +68,12 @@ class HistoricalCashBalanceService
                 ->whereDate(
                     'transaction_date',
                     '>',
-                    $date->toDateString(),
+                    $day,
                 )
-                ->get()
+                ->get();
+
+        $futureNetCashMovement =
+            $futureTransactions
                 ->sum(
                     fn (
                         InvestmentTransaction $transaction
