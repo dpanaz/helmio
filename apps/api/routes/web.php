@@ -11,6 +11,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BrokerageConnectionController;
 use App\Http\Controllers\CashDragAnalyticsController;
 use App\Http\Controllers\CostAnalyticsController;
+use App\Http\Controllers\DashboardCategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiversificationAnalyticsController;
 use App\Http\Controllers\FundExpenseAnalyticsController;
@@ -555,6 +556,48 @@ Route::get(
         'onboarding.complete',
     ])
     ->name('dashboard.analysis-status');
+
+Route::get(
+    '/dashboard/review-status',
+    [
+        DashboardController::class,
+        'reviewStatus',
+    ],
+)
+    ->middleware([
+        'auth',
+        'verified',
+        'onboarding.complete',
+    ])
+    ->name('dashboard.review-status');
+
+Route::post(
+    '/dashboard/review-retry',
+    [
+        DashboardController::class,
+        'retryReview',
+    ],
+)
+    ->middleware([
+        'auth',
+        'verified',
+        'onboarding.complete',
+    ])
+    ->name('dashboard.review-retry');
+
+Route::get(
+    '/dashboard/categories/{category}',
+    [
+        DashboardCategoryController::class,
+        'show',
+    ],
+)
+    ->middleware([
+        'auth',
+        'verified',
+        'onboarding.complete',
+    ])
+    ->name('dashboard.categories.show');
 
 /*
 |--------------------------------------------------------------------------

@@ -230,7 +230,7 @@
                             required
                             placeholder="Ask Helmio..."
                             class="max-h-28 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 text-[16px] leading-6 text-white placeholder-slate-600 shadow-none focus:ring-0"
-                        >{{ old('question') }}</textarea>
+                        >{{ old('question', $prefillQuestion ?? '') }}</textarea>
 
                         <button
                             type="submit"
@@ -562,7 +562,7 @@
                                         required
                                         placeholder="Ask Helmio about your portfolio..."
                                         class="max-h-40 min-h-11 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-sm leading-6 text-white placeholder-slate-600 shadow-none focus:ring-0"
-                                    >{{ old('question') }}</textarea>
+                                    >{{ old('question', $prefillQuestion ?? '') }}</textarea>
 
                                     <button
                                         type="submit"

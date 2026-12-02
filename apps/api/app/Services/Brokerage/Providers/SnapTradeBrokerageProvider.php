@@ -9,6 +9,8 @@ use App\Data\Brokerage\BrokerageTransactionData;
 use App\Models\BrokerageConnection;
 use App\Models\BrokerageProviderUser;
 use App\Models\User;
+use App\Services\Brokerage\SnapTrade\SnapTradePositionParser;
+use App\Services\Brokerage\SnapTrade\SnapTradeSecurityNormalizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -24,6 +26,8 @@ class SnapTradeBrokerageProvider implements BrokerageProviderInterface
 
     public function __construct(
         private readonly Client $client,
+        private readonly SnapTradePositionParser $positions,
+        private readonly SnapTradeSecurityNormalizer $securityTypes,
     ) {
     }
 
@@ -464,6 +468,14 @@ class SnapTradeBrokerageProvider implements BrokerageProviderInterface
                             )
                             ?? data_get(
                                 $account,
+                                'market_value',
+                            )
+                            ?? data_get(
+                                $account,
+                                'balance.amount',
+                            )
+                            ?? data_get(
+                                $account,
                                 'balance',
                             ),
                         );
@@ -510,19 +522,8 @@ class SnapTradeBrokerageProvider implements BrokerageProviderInterface
                             ),
 
                         accountType:
-                            $this->stringValue(
-                                data_get(
-                                    $account,
-                                    'meta.type',
-                                )
-                                ?? data_get(
-                                    $account,
-                                    'type',
-                                )
-                                ?? data_get(
-                                    $account,
-                                    'account_type',
-                                ),
+                            $this->accountType(
+                                $account,
                             ),
 
                         accountNumberMask:
@@ -607,326 +608,12 @@ class SnapTradeBrokerageProvider implements BrokerageProviderInterface
                 ) use (
                     $providerAccountId,
                 ): BrokeragePositionData {
-                    /*
-                     * The older SnapTrade positions endpoint nests the
-                     * security underneath:
-                     *
-                     * symbol.symbol
-                     *
-                     * Example:
-                     *
-                     * symbol.symbol.symbol
-                     * symbol.symbol.description
-                     * symbol.symbol.type.code
-                     * symbol.symbol.type.description
-                     */
-                    $security =
-                        (array) (
-                            data_get(
-                                $position,
-                                'symbol.symbol',
-                            )
-                            ?? data_get(
-                                $position,
-                                'instrument',
-                            )
-                            ?? []
-                        );
-
-                    $symbol =
-                        $this->stringValue(
-                            data_get(
-                                $security,
-                                'symbol',
-                            )
-                            ?? data_get(
-                                $security,
-                                'raw_symbol',
-                            )
-                            ?? data_get(
-                                $position,
-                                'symbol.symbol.symbol',
-                            )
-                            ?? data_get(
-                                $position,
-                                'symbol',
-                            ),
-                        );
-
-                    $instrumentId =
-    $this->stringValue(
-        data_get(
-            $security,
-            'id',
-        )
-        ?? data_get(
-            $position,
-            'symbol.symbol.id',
-        )
-        ?? data_get(
-            $position,
-            'universal_symbol_id',
-        )
-        ?? data_get(
-            $position,
-            'symbol.id',
-        ),
-    );
-
-                    $quantity =
-                        $this->floatValue(
-                            data_get(
-                                $position,
-                                'units',
-                            )
-                            ?? data_get(
-                                $position,
-                                'quantity',
-                            )
-                            ?? data_get(
-                                $position,
-                                'fractional_units',
-                            ),
-                        );
-
-                    $price =
-                        $this->nullableFloat(
-                            data_get(
-                                $position,
-                                'price',
-                            )
-                            ?? data_get(
-                                $position,
-                                'market_price',
-                            )
-                            ?? data_get(
-                                $position,
-                                'last_price',
-                            ),
-                        );
-
-                    $marketValue =
-                        $this->floatValue(
-                            data_get(
-                                $position,
-                                'market_value',
-                            )
-                            ?? data_get(
-                                $position,
-                                'value',
-                            )
-                            ?? (
-                                $price !== null
-                                    ? $quantity
-                                        * $price
-                                    : 0
-                            ),
-                        );
-
-                    /*
-                     * SnapTrade's compatible positions endpoint exposes
-                     * average_purchase_price rather than total cost basis.
-                     *
-                     * Convert average purchase price into total basis.
-                     */
-                    $averagePurchasePrice =
-                        $this->nullableFloat(
-                            data_get(
-                                $position,
-                                'average_purchase_price',
-                            )
-                            ?? data_get(
-                                $position,
-                                'average_price',
-                            ),
-                        );
-
-                    $explicitCostBasis =
-                        $this->nullableFloat(
-                            data_get(
-                                $position,
-                                'cost_basis',
-                            )
-                            ?? data_get(
-                                $position,
-                                'total_cost_basis',
-                            ),
-                        );
-
-                    $costBasis =
-                        $explicitCostBasis
-                        ?? (
-                            $averagePurchasePrice !== null
-                                ? $averagePurchasePrice
-                                    * $quantity
-                                : null
-                        );
-
-                    /*
-                     * Determine security type from SnapTrade's type
-                     * description/code.
-                     *
-                     * Fidelity examples:
-                     *
-                     * VOO:
-                     *   code = "et"
-                     *   description = "ETF"
-                     *
-                     * SPAXX:
-                     *   code = "oef"
-                     *   description = "Open Ended Fund"
-                     *   cash_equivalent = true
-                     */
-                    $securityTypeCode =
-                        $this->stringValue(
-                            data_get(
-                                $security,
-                                'type.code',
-                            )
-                            ?? data_get(
-                                $position,
-                                'symbol.symbol.type.code',
-                            ),
-                        );
-
-                    $securityTypeDescription =
-                        $this->stringValue(
-                            data_get(
-                                $security,
-                                'type.description',
-                            )
-                            ?? data_get(
-                                $position,
-                                'symbol.symbol.type.description',
-                            ),
-                        );
-
-                    $cashEquivalent =
-                        (bool) (
-                            data_get(
-                                $position,
-                                'cash_equivalent',
-                            )
-                            ?? false
-                        );
-
-                    $securityType =
-                        $this->normalizePositionSecurityType(
-                            code:
-                                $securityTypeCode,
-
-                            description:
-                                $securityTypeDescription,
-
-                            cashEquivalent:
-                                $cashEquivalent,
-                        );
-
-                    $positionId =
-                        $this->stringValue(
-                            data_get(
-                                $position,
-                                'id',
-                            ),
-                        )
-                        ?: hash(
-                            'sha256',
-                            implode(
-                                '|',
-                                [
-                                    $providerAccountId,
-                                    $instrumentId
-                                        ?? $symbol
-                                        ?? 'unknown',
-                                    (string) $index,
-                                ],
-                            ),
-                        );
-
-                    return new BrokeragePositionData(
-                        providerPositionId:
-                            $positionId,
-
-                        providerSecurityId:
-                            $instrumentId,
-
-                        symbol:
-                            $symbol,
-
-                        name:
-                            $this->stringValue(
-                                data_get(
-                                    $security,
-                                    'description',
-                                )
-                                ?? data_get(
-                                    $position,
-                                    'symbol.description',
-                                )
-                                ?? data_get(
-                                    $position,
-                                    'description',
-                                ),
-                            )
-                            ?: (
-                                $symbol
-                                ?: 'Unknown Security'
-                            ),
-
-                        securityType:
-                            $securityType,
-
-                        assetClass:
-                            $this->stringValue(
-                                data_get(
-                                    $security,
-                                    'asset_class',
-                                )
-                                ?? data_get(
-                                    $position,
-                                    'asset_class',
-                                ),
-                            ),
-
-                        sector:
-                            $this->stringValue(
-                                data_get(
-                                    $security,
-                                    'sector',
-                                )
-                                ?? data_get(
-                                    $position,
-                                    'sector',
-                                ),
-                            ),
-
-                        quantity:
-                            $quantity,
-
-                        price:
-                            $price,
-
-                        marketValue:
-                            $marketValue,
-
-                        costBasis:
-                            $costBasis,
-
-                        expenseRatio:
-                            $this->nullableFloat(
-                                data_get(
-                                    $security,
-                                    'expense_ratio',
-                                )
-                                ?? data_get(
-                                    $position,
-                                    'expense_ratio',
-                                ),
-                            ),
-
-                        metadata:
-                            $position,
+                    return $this->positions->parse(
+                        $position,
+                        $providerAccountId,
+                        (int) $index,
                     );
+
                 },
             )
             ->values();
@@ -1396,131 +1083,56 @@ class SnapTradeBrokerageProvider implements BrokerageProviderInterface
     /**
      * Normalize SnapTrade position type information.
      */
+    /**
+     * @param array<string, mixed> $account
+     */
+    private function accountType(
+        array $account,
+    ): ?string {
+        $kind = strtolower(
+            (string) $this->stringValue(
+                data_get($account, 'kind'),
+            ),
+        );
+
+        $raw = $this->stringValue(
+            data_get($account, 'raw_type')
+            ?? data_get($account, 'meta.type')
+            ?? data_get($account, 'type')
+            ?? data_get($account, 'account_type'),
+        );
+
+        $name = $this->stringValue(
+            data_get($account, 'name'),
+        );
+
+        $haystack = strtolower(
+            trim(
+                $kind.' '.(string) $raw.' '.(string) $name,
+            ),
+        );
+
+        if (
+            $kind === 'annuity'
+            || str_contains($haystack, 'annuity')
+        ) {
+            return 'annuity';
+        }
+
+        return $raw;
+    }
+
     private function normalizePositionSecurityType(
         ?string $code,
         ?string $description,
         bool $cashEquivalent,
     ): string {
-        if ($cashEquivalent) {
-            return 'cash';
-        }
-
-        $code =
-            strtolower(
-                trim(
-                    (string) $code,
-                ),
-            );
-
-        $description =
-            strtolower(
-                trim(
-                    (string) $description,
-                ),
-            );
-
-        if (
-            $code === 'et'
-            || str_contains(
-                $description,
-                'etf',
-            )
-            || str_contains(
-                $description,
-                'exchange traded',
-            )
-        ) {
-            return 'etf';
-        }
-
-        if (
-            in_array(
-                $code,
-                [
-                    'oef',
-                    'mf',
-                ],
-                true,
-            )
-            || str_contains(
-                $description,
-                'mutual fund',
-            )
-            || str_contains(
-                $description,
-                'open ended fund',
-            )
-            || str_contains(
-                $description,
-                'open-end fund',
-            )
-        ) {
-            return 'mutual_fund';
-        }
-
-        if (
-            str_contains(
-                $description,
-                'option',
-            )
-        ) {
-            return 'option';
-        }
-
-        if (
-            str_contains(
-                $description,
-                'crypto',
-            )
-            || str_contains(
-                $description,
-                'digital asset',
-            )
-        ) {
-            return 'crypto';
-        }
-
-        if (
-            str_contains(
-                $description,
-                'future',
-            )
-        ) {
-            return 'future';
-        }
-
-        if (
-            str_contains(
-                $description,
-                'bond',
-            )
-            || str_contains(
-                $description,
-                'fixed income',
-            )
-        ) {
-            return 'bond';
-        }
-
-        if (
-            str_contains(
-                $description,
-                'stock',
-            )
-            || str_contains(
-                $description,
-                'equity',
-            )
-            || str_contains(
-                $description,
-                'adr',
-            )
-            || $code === 'cs'
-        ) {
-            return 'stock';
-        }
-
-        return 'other';
+        return $this->securityTypes->normalize(
+            $code,
+            $description,
+            null,
+            $cashEquivalent,
+        );
     }
 
     /**
@@ -1537,6 +1149,12 @@ class SnapTradeBrokerageProvider implements BrokerageProviderInterface
             );
 
         return match (true) {
+            str_contains(
+                $value,
+                'annuity',
+            ) =>
+                'annuity',
+
             str_contains(
                 $value,
                 'etf',

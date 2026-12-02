@@ -18,7 +18,11 @@
     @if ($updating)
         <p role="status" class="mt-4 text-blue-300">Your review is updating. Results below are from the last completed review.</p>
     @elseif (data_get($analysis, 'status') === 'failed')
-        <p role="alert" class="mt-4 text-amber-300">The latest review could not finish. Any results below are from an earlier review.</p>
+        @if ($isOnboarding)
+            <p role="alert" class="mt-4 text-amber-300">The latest review could not finish. Any results below are from an earlier review.</p>
+        @else
+            <a href="{{ route('dashboard.review-status') }}" class="mt-4 block text-amber-300 underline">The latest review could not finish. See what happened and what you can do.</a>
+        @endif
     @endif
     @if (! ($hideScoreDial ?? false))
     <div class="mt-6 flex flex-wrap items-center gap-8">

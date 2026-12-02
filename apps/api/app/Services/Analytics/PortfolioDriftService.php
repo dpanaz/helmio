@@ -661,6 +661,10 @@ class PortfolioDriftService
                 ),
             );
 
+        if ($securityType === 'annuity') {
+            return 'annuity';
+        }
+
         if (
             $securityType === 'cash'
             || in_array(
@@ -742,6 +746,9 @@ class PortfolioDriftService
             'bond' =>
                 'fixed_income',
 
+            'annuity' =>
+                'annuity',
+
             'cash' =>
                 'cash',
 
@@ -783,6 +790,9 @@ class PortfolioDriftService
 
             'cash' =>
                 'Cash',
+
+            'annuity' =>
+                'Annuities',
 
             'alternatives' =>
                 'Alternatives',

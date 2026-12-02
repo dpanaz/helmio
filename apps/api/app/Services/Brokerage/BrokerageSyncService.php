@@ -31,6 +31,7 @@ class BrokerageSyncService
         private readonly HoldingChangeDetectionService $holdingChangeDetector,
         private readonly DashboardService $dashboardService,
         private readonly AiInsightStalenessService $insightStalenessService,
+        private readonly AnnuityHoldingSync $annuityHoldings,
     ) {
     }
 
@@ -422,6 +423,8 @@ private function syncPositions(
 
     $asOfDate = now()->toDateString();
 
+    $providerTotal = (float) $account->current_value;
+
     foreach ($positions as $position) {
         $security = $this->syncSecurity(
             $position,
@@ -452,6 +455,26 @@ private function syncPositions(
                 $asOfDate,
             )
             ->first();
+
+        if (
+            $holding === null
+            && $position->providerPositionId
+        ) {
+            $holding = Holding::query()
+                ->where(
+                    'investment_account_id',
+                    $account->id,
+                )
+                ->where(
+                    'provider_position_id',
+                    $position->providerPositionId,
+                )
+                ->whereDate(
+                    'as_of_date',
+                    $asOfDate,
+                )
+                ->first();
+        }
 
         if ($holding === null) {
             $holding = new Holding();
@@ -506,6 +529,14 @@ private function syncPositions(
         $syncedPositionIds[] =
             $position->providerPositionId;
     }
+
+    $this->annuityHoldings->ensureRepresented(
+        $account,
+        $positions,
+        $providerTotal,
+        $asOfDate,
+        $syncedPositionIds,
+    );
 
     /*
      * Remove stale provider-synced holdings for today's snapshot.
@@ -566,7 +597,34 @@ private function syncPositions(
 
         if (
             $security === null
+            && $position->securityType === 'annuity'
+        ) {
+            $security = Security::query()
+                ->where(
+                    'security_type',
+                    'annuity',
+                )
+                ->where(
+                    'name',
+                    $position->name,
+                )
+                ->when(
+                    $position->symbol,
+                    fn ($query) => $query->where(
+                        'symbol',
+                        $position->symbol,
+                    ),
+                    fn ($query) => $query->whereNull(
+                        'symbol',
+                    ),
+                )
+                ->first();
+        }
+
+        if (
+            $security === null
             && $position->symbol
+            && $position->securityType !== 'annuity'
         ) {
             $security = Security::query()
                 ->where(
@@ -592,7 +650,12 @@ private function syncPositions(
                     ?: 'other',
 
                 'asset_class' =>
-                    $position->assetClass,
+                    $position->assetClass
+                    ?: (
+                        $position->securityType === 'annuity'
+                            ? 'Annuity'
+                            : null
+                    ),
 
                 'sector' =>
                     $position->sector,
@@ -627,7 +690,11 @@ private function syncPositions(
 
             'asset_class' =>
                 $position->assetClass
-                ?: $security->asset_class,
+                ?: (
+                    $position->securityType === 'annuity'
+                        ? ($security->asset_class ?: 'Annuity')
+                        : $security->asset_class
+                ),
 
             'sector' =>
                 $position->sector
@@ -747,6 +814,9 @@ private function syncPositions(
         );
 
         return match (true) {
+            str_contains($value, 'annuity') =>
+                'annuity',
+
             str_contains($value, 'roth') =>
                 'roth_ira',
 
