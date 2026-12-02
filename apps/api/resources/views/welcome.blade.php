@@ -192,6 +192,12 @@
                             <a href="#product-tour" class="inline-flex items-center justify-center rounded-2xl ring-1 ring-inset ring-slate-800/70 bg-white/[0.04] px-6 py-3.5 text-base font-semibold text-white transition hover:bg-white/[0.08]">See the product</a>
                         @endauth
                     </div>
+                    @guest
+                        <p class="mt-3 text-sm text-slate-300">
+                            {{ number_format((int) ($trialDays ?? 14)) }}-day free trial.@if (! empty($monthlyAmount)) Then ${{ number_format((float) $monthlyAmount, 2) }}/month.@endif Cancel anytime.
+                        </p>
+                    @endguest
+
 
                     <div class="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400">
                         @foreach (['Read-only connections', 'No trading authority', 'Built for investors'] as $trustItem)
