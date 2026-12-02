@@ -480,6 +480,7 @@
                                                 ],
                                                 true
                                             )
+                                            && ! ($customerPreviewActive ?? false)
                                         )
                                             <form
                                                 method="POST"
@@ -516,6 +517,20 @@
                                                     Disconnect
                                                 </button>
                                             </form>
+                                        @elseif (
+                                            ($customerPreviewActive ?? false)
+                                            && ! in_array(
+                                                $connection->status,
+                                                [
+                                                    'disconnected',
+                                                    'disabled',
+                                                ],
+                                                true
+                                            )
+                                        )
+                                            <p class="text-sm text-amber-200/90">
+                                                Sync and disconnect are disabled during read-only customer preview.
+                                            </p>
                                         @endif
                                     </div>
                                 </div>

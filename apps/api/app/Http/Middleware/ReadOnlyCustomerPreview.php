@@ -44,11 +44,17 @@ class ReadOnlyCustomerPreview
             return redirect()->route('admin.dashboard')->with('status', 'The customer preview expired.');
         }
 
-        abort_unless(
-            in_array($request->method(), ['GET', 'HEAD'], true),
-            405,
-            'Customer preview is read-only.',
-        );
+        // Preview may view customer pages, but must not mutate data.
+        // Redirect instead of abort(405) so Sync Now and similar actions
+        // return a clear message instead of a bare method-not-allowed page.
+        if (! in_array($request->method(), ['GET', 'HEAD'], true)) {
+            return redirect()
+                ->to(url()->previous(route('admin.dashboard')))
+                ->with(
+                    'error',
+                    'Customer preview is read-only. Exit the preview before refreshing account data or making other changes.',
+                );
+        }
 
         $customer = User::query()->find($customerId);
 
