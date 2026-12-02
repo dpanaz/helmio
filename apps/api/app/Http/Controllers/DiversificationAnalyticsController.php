@@ -7,6 +7,7 @@ use App\Models\InvestorProfile;
 use App\Services\Analytics\DiversificationAnalyticsService;
 use App\Services\Analytics\LookThroughDiversificationService;
 use App\Services\Analytics\PortfolioDriftService;
+use App\Services\Dashboard\DiversificationOverview;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -17,6 +18,7 @@ class DiversificationAnalyticsController extends Controller
         DiversificationAnalyticsService $service,
         LookThroughDiversificationService $lookThroughService,
         PortfolioDriftService $driftService,
+        DiversificationOverview $assetMix,
     ): View {
         $accounts = InvestmentAccount::query()
             ->where(
@@ -50,24 +52,21 @@ class DiversificationAnalyticsController extends Controller
 
         $drift =
             $driftService->calculate(
-                accounts:
-                    $accounts,
+                accounts: $accounts,
 
-                profile:
-                    $profile,
+                profile: $profile,
             );
 
         return view(
             'analytics.diversification',
             [
-                'analytics' =>
-                    $analytics,
+                'analytics' => $analytics,
 
-                'lookThrough' =>
-                    $lookThrough,
+                'lookThrough' => $lookThrough,
 
-                'drift' =>
-                    $drift,
+                'drift' => $drift,
+
+                'assetMix' => $assetMix->fromAccounts($accounts),
             ],
         );
     }

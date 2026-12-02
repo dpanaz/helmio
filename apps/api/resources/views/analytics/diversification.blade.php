@@ -422,22 +422,56 @@
                 </div>
             </section>
 
-            {{-- Portfolio allocation intelligence --}}
+            {{-- Same asset mix as the dashboard, then holdings concentration. --}}
+            @php
+                $dashboardMix = app(\App\Services\Dashboard\AllocationDonut::class)->fromMix(
+                    $assetMix['mix'] ?? [],
+                    $assetMix['holding_count'] ?? null,
+                );
+            @endphp
             <section class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900 shadow-lg">
                 <div class="border-b border-slate-800 px-6 py-5">
+                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        Asset mix, including cash
+                    </p>
+
+                    <h3 class="mt-1 font-semibold text-white">
+                        Same breakdown as the dashboard
+                    </h3>
+
+                    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
+                        Each percent is a share of the whole account. Cash is included, which is why these numbers match the dashboard.
+                    </p>
+                </div>
+
+                @if (! $dashboardMix['empty'])
+                    <ul class="flex flex-wrap gap-2 px-6 py-4" aria-label="Asset mix, including cash">
+                        @foreach ($dashboardMix['slices'] as $slice)
+                            <li class="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-200">
+                                <span aria-hidden="true" class="h-2.5 w-2.5 rounded-full" style="background: {{ $slice['color'] }}"></span>
+                                <span>{{ $slice['label'] }}</span>
+                                <span class="tabular-nums text-slate-400">{{ $slice['percent_label'] }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="px-6 py-4 text-sm text-slate-400">Connect holdings to see the asset mix.</p>
+                @endif
+
+                <div class="border-t border-slate-800 px-6 py-5">
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                Portfolio allocation
+                                Largest holdings
                             </p>
 
                             <h3 class="mt-1 font-semibold text-white">
-                                How concentrated is the portfolio?
+                                Where is the invested portfolio concentrated?
                             </h3>
                         </div>
 
-                        <p class="text-xs text-slate-500">
-                            Non-cash invested holdings
+                        <p class="max-w-sm text-xs leading-5 text-slate-500">
+                            Cash is excluded, so these percentages are of invested holdings only.
                         </p>
                     </div>
                 </div>
@@ -451,7 +485,7 @@
                                     class="h-full w-full -rotate-90"
                                     viewBox="0 0 42 42"
                                     role="img"
-                                    aria-label="Portfolio allocation donut chart"
+                                    aria-label="Largest holdings, cash excluded"
                                 >
                                     <circle
                                         cx="21"

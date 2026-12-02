@@ -152,6 +152,10 @@ class DashboardHoldingsCostFeedbackTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Diversification at a glance')
+            ->assertSee('The whole account by asset class, including cash.')
+            ->assertSee('The full review lists each holding and leaves cash out.')
+            ->assertSee('Asset mix, including cash')
+            ->assertSee('Share of the whole account, including cash.')
             ->assertSee('data-testid="allocation-donut"', false)
             ->assertSee('Top weight')
             ->assertSee('78%')
@@ -163,6 +167,36 @@ class DashboardHoldingsCostFeedbackTest extends TestCase
             ->assertSee('AAPL is about')
             ->assertSee('Largest sector: Technology')
             ->assertSee(route('ask-helmio.create'), false);
+    }
+
+    public function test_diversification_page_repeats_the_dashboard_mix_and_labels_holdings(): void
+    {
+        $user = $this->customer();
+        $account = $this->account($user, 'Taxable', 100000, 5000);
+        $security = Security::query()->create([
+            'symbol' => 'AAPL',
+            'name' => 'Apple Inc.',
+            'security_type' => 'stock',
+            'asset_class' => 'US Equity',
+            'sector' => 'Technology',
+        ]);
+        $account->holdings()->create([
+            'security_id' => $security->id,
+            'quantity' => 200,
+            'price' => 200,
+            'market_value' => 40000,
+            'as_of_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('analytics.diversification'))
+            ->assertOk()
+            ->assertSee('Same breakdown as the dashboard')
+            ->assertSee('Asset mix, including cash')
+            ->assertSee('Us Equity')
+            ->assertSee('Cash')
+            ->assertSee('Largest holdings')
+            ->assertSee('Cash is excluded, so these percentages are of invested holdings only.');
     }
 
     public function test_diversification_chart_explains_an_empty_portfolio(): void

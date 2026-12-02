@@ -64,7 +64,7 @@
         </div>
 
         <div class="min-w-0 lg:max-w-xs">
-            <p id="allocation-mix-label" class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Asset mix</p>
+            <p id="allocation-mix-label" class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Asset mix, including cash</p>
             <p class="sr-only">{{ $allocationChart['summary'] }}</p>
             <ul class="mt-3 space-y-1" aria-labelledby="allocation-mix-label">
                 @foreach ($allocationChart['slices'] as $index => $slice)
@@ -92,6 +92,7 @@
     <div class="mt-8 grid gap-6 border-t border-slate-800 pt-6 sm:grid-cols-2">
         <div>
             <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Largest positions</p>
+            <p class="mt-1 text-xs text-slate-500">Share of the whole account, including cash.</p>
             <ul class="mt-3 space-y-2 text-sm text-slate-200">
                 @foreach ($diversificationOverview['concentrations'] ?? [] as $position)
                     <li class="flex justify-between gap-3">
