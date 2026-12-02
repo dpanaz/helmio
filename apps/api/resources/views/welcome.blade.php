@@ -534,13 +534,13 @@
                         <div class="relative rounded-[2rem] ring-1 ring-inset ring-slate-800/70 bg-slate-950 p-5 shadow-2xl sm:p-7">
                             <div class="flex items-center justify-between border-b border-slate-800/70 pb-5">
                                 <div><p class="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400">Advisor Audit</p><h3 class="mt-1 text-lg font-semibold text-white">Independent review</h3></div>
-                                <div class="text-right"><span class="text-3xl font-semibold text-white">78</span><span class="text-sm text-slate-400">/100</span></div>
+                                <div class="text-right"><span class="text-3xl font-semibold text-white">84</span><span class="text-sm text-slate-400">/100</span><p class="text-xs font-semibold text-emerald-300">Strong</p></div>
                             </div>
                             <div class="mt-5 space-y-3">
                                 @foreach ([
-                                    ['Critical','High portfolio turnover detected','red'],
-                                    ['Important','Diversification deserves review','amber'],
-                                    ['Opportunity','Fund expenses may be reducible','blue'],
+                                    ['Important','Portfolio turnover is elevated','amber'],
+                                    ['Review','Diversification is good, with a few larger positions','amber'],
+                                    ['Healthy','Fund expenses are in a strong range','blue'],
                                 ] as $finding)
                                     <div class="flex gap-4 rounded-2xl ring-1 ring-inset ring-slate-800/60 bg-white/[0.025] p-4">
                                         <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full {{ $finding[2] === 'red' ? 'bg-red-400' : ($finding[2] === 'amber' ? 'bg-amber-400' : 'bg-blue-400') }}"></span>
@@ -1806,11 +1806,8 @@
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         if ('IntersectionObserver' in window && scoreSection && ! reduceMotion) {
-            // The server already rendered the final score. Reset to 0 only when the
-            // animation will actually run once the section scrolls into view.
-            scoreElement.textContent = '0';
-            renderDial(0);
-
+            // Leave the server-rendered score in place. Resetting to 0 here made
+            // the dial read 0/100 until the section scrolled into view.
             const observer = new IntersectionObserver((entries) => {
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {

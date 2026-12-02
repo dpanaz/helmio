@@ -7,6 +7,7 @@ use App\Models\InvestmentAccount;
 use App\Models\Security;
 use App\Models\StatementImport;
 use App\Services\Analytics\Pipeline\PortfolioAnalyticsDispatcher;
+use App\Services\Billing\SubscriptionAccessService;
 use App\Services\Statements\StatementExtractionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,8 +19,12 @@ use Throwable;
 
 class StatementImportController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View|RedirectResponse
     {
+        if ($redirect = $this->ensureStatementAccess($request)) {
+            return $redirect;
+        }
+
         return view('statements.create');
     }
 
@@ -27,6 +32,10 @@ class StatementImportController extends Controller
         Request $request,
         StatementExtractionService $extractor,
     ): RedirectResponse {
+        if ($redirect = $this->ensureStatementAccess($request)) {
+            return $redirect;
+        }
+
         $validated = $request->validate([
             'statement' => ['required', 'file', 'mimes:pdf', 'max:10240'],
         ], [
@@ -72,8 +81,12 @@ class StatementImportController extends Controller
         return redirect()->route('statements.show', $import);
     }
 
-    public function show(Request $request, StatementImport $statementImport): View
+    public function show(Request $request, StatementImport $statementImport): View|RedirectResponse
     {
+        if ($redirect = $this->ensureStatementAccess($request)) {
+            return $redirect;
+        }
+
         $this->authorizeImport($request, $statementImport);
 
         abort_unless(
@@ -92,6 +105,10 @@ class StatementImportController extends Controller
         StatementImport $statementImport,
         PortfolioAnalyticsDispatcher $dispatcher,
     ): RedirectResponse {
+        if ($redirect = $this->ensureStatementAccess($request)) {
+            return $redirect;
+        }
+
         $this->authorizeImport($request, $statementImport);
 
         abort_unless(
@@ -199,6 +216,27 @@ class StatementImportController extends Controller
         return redirect()
             ->route('dashboard')
             ->with('status', 'The statement holdings were saved. Helmio is running the same review it uses for connected accounts.');
+    }
+
+    /**
+     * A statement can stand in for a brokerage connection during setup.
+     * After onboarding, it stays part of the paid product.
+     */
+    private function ensureStatementAccess(Request $request): ?RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->onboarding_completed_at === null) {
+            return null;
+        }
+
+        if (app(SubscriptionAccessService::class)->hasPremiumAccess($user)) {
+            return null;
+        }
+
+        return redirect()
+            ->route('billing.pricing')
+            ->with('onboarding_notice', 'Choose a plan to upload a statement. Your free trial starts at checkout, and nothing is charged until it ends.');
     }
 
     private function authorizeImport(Request $request, StatementImport $import): void

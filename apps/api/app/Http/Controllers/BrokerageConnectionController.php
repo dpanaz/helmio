@@ -9,10 +9,12 @@ use App\Services\Analytics\ProductAnalytics;
 use App\Services\Brokerage\BrokerageProviderManager;
 use App\Services\Brokerage\BrokerageSyncService;
 use App\Services\Marketing\MarketingConversionService;
+use App\Services\Onboarding\AccountProfileSetupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class BrokerageConnectionController extends Controller
@@ -51,12 +53,20 @@ class BrokerageConnectionController extends Controller
     public function create(
         Request $request,
         BrokerageProviderManager $manager,
-    ): View {
-        if ($request->boolean('onboarding')) {
+    ): View|RedirectResponse {
+        $explicitOnboarding = $request->boolean('onboarding');
+        if ($explicitOnboarding) {
             $request->session()->put(
                 'brokerage_onboarding',
                 true,
             );
+        }
+
+        // Onboarding uses one screen that opens the portal directly.
+        // A finished customer adding another brokerage keeps the full form.
+        $stillSettingUp = $request->user()?->onboarding_completed_at === null;
+        if ($explicitOnboarding || ($stillSettingUp && $this->isOnboarding($request))) {
+            return redirect()->route('onboarding.connect');
         }
 
         return view(
@@ -76,7 +86,7 @@ class BrokerageConnectionController extends Controller
     public function connect(
         Request $request,
         BrokerageProviderManager $manager,
-    ): RedirectResponse {
+    ): Response {
         $providers = $this->availableProviders(
             $manager,
         );
@@ -232,8 +242,9 @@ class BrokerageConnectionController extends Controller
                 ?? null,
         );
 
-        return redirect()->away(
+        return $this->launchPortal(
             $url,
+            $this->isOnboarding($request),
         );
     }
 
@@ -849,8 +860,10 @@ class BrokerageConnectionController extends Controller
     ): RedirectResponse {
         $isOnboarding = $this->isOnboarding($request);
         $request->session()->forget('brokerage_onboarding');
+        $needsAccountProfile = $request->user() !== null
+            && app(AccountProfileSetupService::class)->nextAccount($request->user()) !== null;
 
-        if ($isOnboarding) {
+        if ($isOnboarding || $needsAccountProfile) {
             return redirect()
                 ->route('onboarding.accounts')
                 ->with('success', $message);
@@ -907,6 +920,21 @@ class BrokerageConnectionController extends Controller
             'provider' => (string) $connection->provider,
             'institution' => (string) $connection->brokerage_name,
         ], $extra), $user);
+    }
+
+    private function launchPortal(string $url, bool $isOnboarding): Response
+    {
+        // SnapTrade's own page can stay blank for a few seconds. Show our
+        // status first, then leave Helmio. Internal and non-https URLs
+        // (the local test provider) redirect immediately.
+        if (! str_starts_with($url, 'https://')) {
+            return redirect()->away($url);
+        }
+
+        return response()->view('brokerage-connections.portal-launch', [
+            'portalUrl' => $url,
+            'isOnboarding' => $isOnboarding,
+        ]);
     }
 
     private function isOnboarding(

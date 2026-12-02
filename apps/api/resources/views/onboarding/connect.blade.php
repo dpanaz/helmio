@@ -1,16 +1,65 @@
-<x-app-layout>
-    <x-slot name="header"><h2 class="text-2xl font-semibold text-white">Connect your investments</h2></x-slot>
-    <div class="bg-slate-950 py-8">
-        <section class="mx-auto max-w-3xl rounded-3xl border border-slate-800 bg-slate-900 p-6 sm:p-10">
-            <p class="text-sm font-semibold text-blue-400">Step 2 of 3 · Connect</p>
-            <h1 class="mt-2 text-3xl font-semibold text-white">Connect your first investment account.</h1>
-            <p class="mt-4 leading-7 text-slate-400">Helmio reviews balances, holdings, and transactions to help you understand costs, risk, and portfolio changes.</p>
-            <p class="mt-6 rounded-xl border border-blue-500/20 bg-blue-500/10 p-4 text-blue-200">Read-only access. Helmio cannot move money or trade. After linking, choose a plan and enter payment details to unlock your results.</p>
-            @if (session('error')) <p role="alert" class="mt-4 text-red-300">{{ session('error') }}</p> @endif
-            <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-between">
-                <a href="{{ route('onboarding.profile') }}" class="rounded-xl border border-slate-700 px-5 py-3 text-center text-slate-300">Back</a>
-                <a href="{{ route('brokerage-connections.create', ['onboarding' => 1]) }}" class="rounded-xl bg-blue-600 px-6 py-3 text-center font-semibold text-white hover:bg-blue-500">Connect account</a>
+@extends('layouts.onboarding')
+
+@section('title', 'Link accounts')
+
+@section('content')
+    @include('onboarding.partials.steps', ['current' => 2])
+    @php
+        $providerList = collect($providers ?? []);
+        $defaultProvider = $providerList->contains('snaptrade') ? 'snaptrade' : (string) $providerList->first();
+    @endphp
+    <div class="setup-grid">
+        <aside class="setup-intro">
+            <p class="setup-eyebrow">Step 2 of 3 · Link accounts</p>
+            <h1>Connect your first<br><span>investment account.</span></h1>
+            <p class="setup-lead">Helmio reviews balances, holdings, and transactions so costs, risk, and changes are easier to see.</p>
+            <div class="setup-reassurance">
+                <p class="setup-next"><strong>Read-only.</strong> Helmio cannot move money or place trades.</p>
+                <p class="setup-next">After you link an account, you’ll choose a plan and add a card. Your first {{ (int) ($trialDays ?? 14) }} days are free, and nothing is charged until the trial ends.</p>
             </div>
+        </aside>
+        <section class="setup-card" aria-labelledby="connect-heading">
+            <div class="setup-card-heading"><h2 id="connect-heading">Secure connection</h2><span class="setup-time">About a minute</span></div>
+            <p class="setup-card-description">You’ll leave Helmio briefly to pick your brokerage and sign in. You’ll come back here when that’s done. Your first {{ (int) ($trialDays ?? 14) }} days are free, and nothing is charged until the trial ends.</p>
+            @if ($needsRetry ?? false)
+                <p class="setup-status" role="status">The last connection did not finish, so no accounts were linked. You can try again, or upload a statement instead.</p>
+            @endif
+            @if (session('error'))
+                <p class="setup-error" role="alert">{{ session('error') }}</p>
+            @endif
+            @if ($providerList->isEmpty())
+                <p class="setup-error" role="alert">Brokerage connections are temporarily unavailable. You can upload a statement instead, or try again later.</p>
+            @else
+                <form method="POST" action="{{ route('brokerage-connections.connect') }}" x-data="{ provider: @js($defaultProvider) }">
+                    @csrf
+                    <input type="hidden" name="onboarding" value="1">
+                    @if ($providerList->count() === 1)
+                        <input type="hidden" name="provider" value="{{ $defaultProvider }}">
+                    @else
+                        <div class="setup-fields">
+                            @if ($providerList->contains('snaptrade'))
+                                <label class="setup-choice"><input type="radio" name="provider" value="snaptrade" x-model="provider"> Connect a brokerage</label>
+                            @endif
+                            @if ($providerList->contains('fake'))
+                                <label class="setup-choice"><input type="radio" name="provider" value="fake" x-model="provider"> Use sample data for testing</label>
+                            @endif
+                        </div>
+                    @endif
+                    <ul class="setup-points">
+                        <li>Read-only access to balances, holdings, and transactions</li>
+                        <li>Helmio cannot buy, sell, or move money</li>
+                        <li>You can disconnect later</li>
+                    </ul>
+                    <button type="submit" class="setup-submit">
+                        <span x-show="provider !== 'fake'">Continue to secure portal</span>
+                        @if ($providerList->contains('fake'))
+                            <span x-show="provider === 'fake'" x-cloak>Create test connection</span>
+                        @endif
+                    </button>
+                </form>
+            @endif
+            <p class="setup-footer-note"><a href="{{ route('statements.create') }}">Upload a statement instead</a></p>
+            <p class="setup-footer-note"><a href="{{ route('onboarding.profile') }}">Back</a> · <a href="{{ route('support.index') }}">Get help</a></p>
         </section>
     </div>
-</x-app-layout>
+@endsection

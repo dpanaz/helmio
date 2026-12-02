@@ -1,10 +1,11 @@
 <x-guest-layout
     title="Create your Helmio account · 14-day free trial"
     description="Create your Helmio account. Free for 14 days. You’ll add a card at checkout, after you connect an account. Nothing is charged until the trial ends."
+    align="start"
 >
     <div data-analytics-page="register" data-plan="{{ $selectedPlan ?? '' }}" hidden></div>
     <div
-        class="mx-auto grid w-full max-w-7xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-16"
+        class="mx-auto grid w-full max-w-7xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-2 lg:items-start lg:px-8 lg:py-8"
     >
         {{-- Marketing --}}
         <div class="hidden lg:block">
@@ -137,7 +138,7 @@
                     class="h-1 bg-gradient-to-r from-blue-600 via-blue-400 to-cyan-400"
                 ></div>
 
-                <div class="p-6 sm:p-8">
+                <div class="p-5 sm:p-6">
                     <div>
                         <p
                             class="text-xs font-semibold uppercase tracking-widest text-blue-400"
@@ -146,7 +147,7 @@
                         </p>
 
                         <h2
-                            class="mt-3 text-3xl font-semibold tracking-tight text-white"
+                            class="mt-2 text-2xl font-semibold tracking-tight text-white"
                         >
                             Start with Helmio
                         </h2>
@@ -171,7 +172,7 @@
                     <form
                         method="POST"
                         action="{{ route('register') }}"
-                        class="mt-8 space-y-5"
+                        class="mt-5 space-y-3"
                         data-register-form
                     >
                         @csrf
@@ -238,7 +239,7 @@
                         </div>
 
                         {{-- Password --}}
-                        <div>
+                        <div x-data="{ show: false }">
                             <label
                                 for="password"
                                 class="block text-sm font-medium text-slate-300"
@@ -246,40 +247,66 @@
                                 Password
                             </label>
 
-                            <input
-                                id="password"
-                                name="password"
-                                type="password"
-                                required
-                                autocomplete="new-password"
-                                class="mt-2 block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white placeholder-slate-600 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                                placeholder="Create a password"
-                            >
+                            <div class="relative mt-2">
+                                <input
+                                    id="password"
+                                    name="password"
+                                    :type="show ? 'text' : 'password'"
+                                    required
+                                    autocomplete="new-password"
+                                    aria-describedby="password-hint"
+                                    class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 pr-16 text-white placeholder-slate-600 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    placeholder="Create a password"
+                                >
+
+                                <button
+                                    type="button"
+                                    class="absolute inset-y-0 right-3 text-xs font-semibold text-slate-400 hover:text-white"
+                                    x-on:click="show = !show"
+                                    x-text="show ? 'Hide' : 'Show'"
+                                    :aria-pressed="show.toString()"
+                                >
+                                    Show
+                                </button>
+                            </div>
+
+                            <p id="password-hint" class="mt-2 text-xs leading-5 text-slate-500">
+                                {{ \App\Support\PasswordHint::text() }}
+                            </p>
 
                             <x-input-error
                                 :messages="$errors->get('password')"
                                 class="mt-2"
                             />
-                        </div>
 
-                        {{-- Confirm Password --}}
-                        <div>
                             <label
                                 for="password_confirmation"
-                                class="block text-sm font-medium text-slate-300"
+                                class="mt-3 block text-sm font-medium text-slate-300"
                             >
                                 Confirm password
                             </label>
 
-                            <input
-                                id="password_confirmation"
-                                name="password_confirmation"
-                                type="password"
-                                required
-                                autocomplete="new-password"
-                                class="mt-2 block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white placeholder-slate-600 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                                placeholder="Confirm your password"
-                            >
+                            <div class="relative mt-2">
+                                <input
+                                    id="password_confirmation"
+                                    name="password_confirmation"
+                                    :type="show ? 'text' : 'password'"
+                                    required
+                                    autocomplete="new-password"
+                                    class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 pr-16 text-white placeholder-slate-600 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    placeholder="Confirm your password"
+                                >
+
+                                <button
+                                    type="button"
+                                    class="absolute inset-y-0 right-3 text-xs font-semibold text-slate-400 hover:text-white"
+                                    x-on:click="show = !show"
+                                    x-text="show ? 'Hide' : 'Show'"
+                                    :aria-pressed="show.toString()"
+                                >
+                                    Show
+                                </button>
+                            </div>
                         </div>
 
                         <div
@@ -358,7 +385,7 @@
                     </form>
 
                     <div
-                        class="mt-7 border-t border-slate-800 pt-6 text-center"
+                        class="mt-4 border-t border-slate-800 pt-4 text-center"
                     >
                         <p class="text-sm text-slate-500">
                             Already have an account?

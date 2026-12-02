@@ -270,6 +270,11 @@ Route::middleware([
 
     });
 
+    Route::get('/statements/upload', [StatementImportController::class, 'create'])->name('statements.create');
+    Route::post('/statements', [StatementImportController::class, 'store'])->name('statements.store');
+    Route::get('/statements/{statementImport}', [StatementImportController::class, 'show'])->name('statements.show');
+    Route::post('/statements/{statementImport}/confirm', [StatementImportController::class, 'confirm'])->name('statements.confirm');
+
     Route::prefix('onboarding')
         ->name('onboarding.')
         ->group(function (): void {
@@ -649,38 +654,6 @@ Route::middleware([
             'store',
         ],
     )->name('accounts.store');
-
-    Route::get(
-        '/statements/upload',
-        [
-            StatementImportController::class,
-            'create',
-        ],
-    )->name('statements.create');
-
-    Route::post(
-        '/statements',
-        [
-            StatementImportController::class,
-            'store',
-        ],
-    )->name('statements.store');
-
-    Route::get(
-        '/statements/{statementImport}',
-        [
-            StatementImportController::class,
-            'show',
-        ],
-    )->name('statements.show');
-
-    Route::post(
-        '/statements/{statementImport}/confirm',
-        [
-            StatementImportController::class,
-            'confirm',
-        ],
-    )->name('statements.confirm');
 
     Route::get(
         '/accounts/{investmentAccount}/profile',

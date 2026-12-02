@@ -2,16 +2,10 @@
 @section('title', 'Account profile')
 
 @section('content')
-    <nav aria-label="Setup progress">
-        <ol class="setup-steps">
-            <li><span class="setup-step-number">✓</span>About you</li>
-            <li aria-current="step"><span class="setup-step-number">2</span>Account profiles</li>
-            <li><span class="setup-step-number">3</span>Choose a plan</li>
-        </ol>
-    </nav>
+    @include('onboarding.partials.steps', ['current' => 2])
     <div class="setup-grid">
         <aside class="setup-intro">
-            <p class="setup-eyebrow">Step 2 of 3 · Your accounts</p>
+            <p class="setup-eyebrow">Step 2 of 3 · Link accounts</p>
             <h1>Every account<br>has a <span>purpose.</span></h1>
             <p class="setup-lead">Retirement money and next year’s house deposit have different jobs. Tell us what the money in each account is for, and when you expect to need it.</p>
             <div class="setup-reassurance">
@@ -60,8 +54,8 @@
                     <p class="setup-footer-note">You can update each account profile later.</p>
                 </form>
             @else
-                <h2 id="account-heading">Bringing in your accounts</h2>
-                <p class="setup-card-description">Once your brokerage sends the account list, we’ll help you set a profile for each account.</p>
+                <h2 id="account-heading">Waiting for your accounts</h2>
+                <p class="setup-card-description">Your brokerage is connected. Helmio is waiting for the account list, which usually arrives within a minute. Helmio still cannot move money or place trades.</p>
                 <div x-data="{
                     timer: null,
                     stopped: false,
@@ -78,13 +72,18 @@
                             }
                         } catch (error) {}
                         this.attempts++;
-                        if (this.attempts >= 24) { this.delayed = true; return; }
-                        if (!this.stopped) this.timer = setTimeout(() => this.poll(), 5000);
+                        if (this.attempts >= 12) { this.delayed = true; }
+                        if (!this.stopped && this.attempts < 24) this.timer = setTimeout(() => this.poll(), 5000);
                     }
                 }">
-                    <p class="setup-help" role="status">Waiting for your account list…</p>
-                    <p class="setup-help" x-show="delayed" x-cloak>This is taking longer than usual. You can check again or contact us for help.</p>
-                    <a class="setup-submit" href="{{ route('onboarding.accounts') }}">Check again</a>
+                    <div class="setup-spinner" role="status" aria-label="Checking for accounts" x-show="!delayed"></div>
+                    <p class="setup-help" role="status" x-show="!delayed">Checking for your account list…</p>
+                    <p class="setup-status" x-show="delayed" x-cloak>This is taking longer than usual. The brokerage may still be sending the list, or the connection may not have finished.</p>
+                    <div class="setup-actions">
+                        <a class="setup-submit" href="{{ route('onboarding.accounts') }}">Check again</a>
+                        <a class="setup-secondary" href="{{ route('onboarding.connect') }}">Connect again</a>
+                        <a class="setup-secondary" href="{{ route('statements.create') }}">Upload a statement instead</a>
+                    </div>
                     <p class="setup-footer-note"><a href="{{ route('support.index') }}">Get help with this connection</a></p>
                 </div>
             @endif

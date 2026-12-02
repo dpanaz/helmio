@@ -49,12 +49,15 @@ class BillingController extends Controller
         OnboardingController $onboarding,
     ): View|RedirectResponse {
         $user = $request->user();
+        $checkoutReady = false;
+        $setupStep = null;
+        $setupUrl = null;
 
         if ($user && ! $accessService->hasPremiumAccess($user)) {
             $next = $onboarding->redirectToNextStep($user);
-            if ($next->getTargetUrl() !== route('billing.pricing')) {
-                return $next;
-            }
+            $checkoutReady = $next->getTargetUrl() === route('billing.pricing');
+            $setupStep = $onboarding->setupStepFor($user);
+            $setupUrl = $next->getTargetUrl();
         }
 
         $billingStatus = $user
@@ -82,6 +85,10 @@ class BillingController extends Controller
             'selectedPlan' => in_array(session('selected_plan'), ['monthly', 'annual'], true)
                 ? session('selected_plan')
                 : null,
+
+            'checkoutReady' => $checkoutReady,
+            'setupStep' => $setupStep,
+            'setupUrl' => $setupUrl,
         ]);
     }
 
@@ -112,12 +119,12 @@ class BillingController extends Controller
         }
 
         if ($redirect = $onboarding->prerequisiteRedirect($user, false)) {
-            return $redirect;
+            return $redirect->with('onboarding_notice', $onboarding->noticeForRedirect($redirect));
         }
         // Do not collect payment until the customer has linked an account.
         $next = $onboarding->redirectToNextStep($user);
         if ($next->getTargetUrl() !== route('billing.pricing')) {
-            return $next;
+            return $next->with('onboarding_notice', $onboarding->noticeForRedirect($next));
         }
 
         $priceId = $plans->priceId($validated['billing_period']);

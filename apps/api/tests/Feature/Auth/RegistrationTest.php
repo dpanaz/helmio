@@ -52,7 +52,8 @@ class RegistrationTest extends TestCase
             ->where('subject', 'Welcome to Helmio')
             ->firstOrFail();
 
-        $this->assertSame(SupportConversation::STATUS_WAITING_CUSTOMER, $conversation->status);
+        $this->assertSame(SupportConversation::STATUS_RESOLVED, $conversation->status);
+        $this->assertNotNull($conversation->customer_last_read_at);
         $this->assertSame(1, $conversation->messages()->count());
         $this->assertSame('staff', $conversation->messages()->first()->sender_type);
         $this->assertFalse($conversation->messages()->first()->is_internal);

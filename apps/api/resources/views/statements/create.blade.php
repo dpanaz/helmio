@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">Accounts</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">{{ auth()->user()->onboarding_completed_at === null ? 'Step 2 of 3 · Link accounts' : 'Accounts' }}</p>
             <h2 class="mt-2 text-2xl font-semibold text-white">Upload a brokerage statement</h2>
             <p class="mt-2 max-w-2xl text-sm text-slate-400">Helmio reads the positions from the PDF, shows them for you to confirm, then runs the same review used for connected accounts.</p>
         </div>

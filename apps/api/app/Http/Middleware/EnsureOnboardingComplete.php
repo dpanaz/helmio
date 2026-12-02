@@ -11,8 +11,7 @@ class EnsureOnboardingComplete
 {
     public function __construct(
         private readonly OnboardingController $onboarding,
-    ) {
-    }
+    ) {}
 
     public function handle(
         Request $request,
@@ -25,8 +24,7 @@ class EnsureOnboardingComplete
         }
 
         if (! $this->onboarding->isComplete($user)) {
-            return $this->onboarding
-                ->redirectToNextStep($user);
+            return $this->onboarding->blockedRedirect($user);
         }
 
         return $next($request);

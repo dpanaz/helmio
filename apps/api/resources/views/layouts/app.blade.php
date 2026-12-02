@@ -110,6 +110,12 @@
         'resources/css/app.css',
         'resources/js/app.js',
     ])
+
+    @php
+        $onboardingFocused = auth()->check()
+            && ! auth()->user()->isStaff()
+            && ! app(\App\Http\Controllers\OnboardingController::class)->isComplete(auth()->user());
+    @endphp
 </head>
 
 <body
@@ -121,7 +127,11 @@
         {{-- NAVIGATION --}}
         {{-- ========================================================= --}}
 
-        @include('layouts.navigation')
+        @if ($onboardingFocused)
+            @include('layouts.onboarding-nav')
+        @else
+            @include('layouts.navigation')
+        @endif
 
 
         {{-- ========================================================= --}}
@@ -137,7 +147,8 @@
             at the lg breakpoint.
         --}}
 
-        <div class="min-w-0 lg:pl-64">
+        <div class="min-w-0 {{ $onboardingFocused ? '' : 'lg:pl-64' }}">
+            <x-onboarding-notice />
 
             @if ($customerPreviewActive ?? false)
                 <div class="sticky top-0 z-[90] border-b border-amber-300 bg-amber-400 px-4 py-3 text-slate-950 shadow-lg">
@@ -192,7 +203,7 @@
             {{-- ===================================================== --}}
 
             <main
-                class="min-h-[calc(100vh-5rem)] min-w-0 bg-slate-950 pb-20 sm:pb-0"
+                class="min-h-[calc(100vh-5rem)] min-w-0 bg-slate-950 {{ $onboardingFocused ? '' : 'pb-20 sm:pb-0' }}"
             >
                 {{ $slot }}
             </main>
@@ -220,7 +231,9 @@
     {{-- PWA INSTALL PROMPT --}}
     {{-- ============================================================= --}}
 
-    <x-pwa-install-prompt />
+    @unless ($onboardingFocused)
+        <x-pwa-install-prompt />
+    @endunless
 
 </body>
 </html>
