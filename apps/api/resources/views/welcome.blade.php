@@ -501,6 +501,13 @@
                 <div class="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600/10 blur-3xl"></div>
             </div>
 
+        @php
+            // Sample score shown in the marketing gauge. Rendered server-side so crawlers
+            // and visitors without JavaScript see 84, not 0; JS only animates it.
+            $helmScore = 84;
+            $helmScoreAngle = round(($helmScore / 100) * 180, 1);
+        @endphp
+
             <div class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-28">
                 <div class="mb-10 max-w-3xl sm:mb-14">
                     <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">One clear signal</p>
@@ -532,7 +539,7 @@
 
                             <div class="flex flex-1 items-center justify-center py-6 sm:py-8">
                                 <div style="width:100%; max-width:420px; margin:0 auto;">
-                                    <svg viewBox="0 0 420 260" style="display:block; width:100%; height:auto;" role="img" aria-label="Animated Helm Score gauge">
+                                    <svg viewBox="0 0 420 260" style="display:block; width:100%; height:auto;" role="img" aria-label="Helm Score gauge showing {{ $helmScore }} out of 100">
                                         <defs>
                                             <linearGradient id="helmGaugeGradientMain" x1="0" y1="0" x2="1" y2="0">
                                                 <stop offset="0%" stop-color="#60a5fa" />
@@ -555,9 +562,9 @@
                                               stroke="url(#helmGaugeGradientMain)"
                                               stroke-width="30"
                                               stroke-linecap="round"
-                                              stroke-dasharray="0 100" />
+                                              stroke-dasharray="{{ $helmScore }} 100" />
 
-                                        <g data-helm-score-needle transform="rotate(0 210 205)">
+                                        <g data-helm-score-needle transform="rotate({{ $helmScoreAngle }} 210 205)">
                                             <line x1="210" y1="205" x2="72" y2="205" stroke="#f8fafc" stroke-width="6" stroke-linecap="round" />
                                         </g>
 
@@ -571,8 +578,8 @@
 
                                     <div class="-mt-8 text-center sm:-mt-10">
                                         <div class="flex items-baseline justify-center">
-                                            <span data-helm-score data-score="84" class="text-6xl font-semibold tracking-tight text-white sm:text-7xl">0</span>
-                                            <span class="ml-1 text-sm text-slate-600">/100</span>
+                                            <span data-helm-score data-score="{{ $helmScore }}" class="text-6xl font-semibold tracking-tight text-white sm:text-7xl">{{ $helmScore }}</span>
+                                            <span class="ml-1 text-sm text-slate-400">/100</span>
                                         </div>
                                         <p class="mt-2 text-sm text-slate-500">Your portfolio's current oversight score</p>
                                     </div>
@@ -1588,10 +1595,15 @@
             requestAnimationFrame(update);
         }
 
-        renderDial(0);
-
         const scoreSection = document.querySelector('#helm-score');
-        if ('IntersectionObserver' in window && scoreSection) {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if ('IntersectionObserver' in window && scoreSection && ! reduceMotion) {
+            // The server already rendered the final score. Reset to 0 only when the
+            // animation will actually run once the section scrolls into view.
+            scoreElement.textContent = '0';
+            renderDial(0);
+
             const observer = new IntersectionObserver((entries) => {
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {
