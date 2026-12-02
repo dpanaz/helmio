@@ -26,9 +26,9 @@ class LandingConversionTest extends TestCase
             ->assertSee('I built Helmio after my parents were', false)
             ->assertSee('ripped off by their advisor.', false)
             ->assertSee('Sample portfolio', false)
-            ->assertSee('[TODO: founder photo]', false)
-            ->assertSee('[TODO: fee %]', false)
-            ->assertSee('[TODO: brokerage 1]', false)
+            ->assertSee('— Darrell, founder.', false)
+            ->assertSee('Connect read-only through SnapTrade.', false)
+            ->assertDontSee('TODO', false)
             ->assertSee('Not investment advice', false)
             ->assertSee('Add a card at checkout, after you connect an account.', false)
             ->assertSee(route('marketing.advisor-fees'), false)
@@ -53,11 +53,8 @@ class LandingConversionTest extends TestCase
         $this->get(route('marketing.about'))
             ->assertOk()
             ->assertSee('About Helmio', false)
-            ->assertSee('[TODO: founder photo]', false)
-            ->assertSee('[TODO: last name]', false)
-            ->assertSee('[TODO: your email]', false)
-            ->assertSee('[TODO: legal entity name]', false)
-            ->assertSee('[TODO: city, state]', false)
+            ->assertSee('I am Darrell, and I built this.', false)
+            ->assertDontSee('TODO', false)
             ->assertSee('does not provide investment, tax, legal, or accounting advice', false);
     }
 

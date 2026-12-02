@@ -27,7 +27,7 @@
         $faqs = [
             ['connect-safety', 'Is it safe to connect my brokerage?', 'Helmio opens a read-only connection through SnapTrade. You sign in on the connection provider’s page. Helmio cannot trade or move money.'],
             ['trade', 'Can Helmio trade or move money?', 'No. Connections are read-only. Helmio has no trading authority and cannot move money.'],
-            ['brokerages', 'Which brokerages work?', 'Connections go through SnapTrade. The institutions enabled on Helmio’s SnapTrade account are not listed in this codebase yet, so the names on this page are still marked TODO. Check that list before you count on a connection.'],
+            ['brokerages', 'Which brokerages work?', 'Connections go through SnapTrade with read-only access. The connection step shows the institutions available for your account.'],
             ['day-15', 'What happens when the trial ends?', 'You create an account first. A card is collected at checkout, after you connect an account. The free trial starts after checkout, and nothing is charged until it ends. You can cancel any time. Helmio does not currently email a reminder before the first charge.'],
             ['advice', 'Is this investment advice?', 'No. Helmio provides monitoring and informational analysis. It does not provide investment, tax, legal, or accounting advice.'],
             ['who-sees', 'Who sees my data?', 'Connected account data is used to provide monitoring and analytics. The privacy policy describes what is collected and how it is used.'],
@@ -1182,30 +1182,27 @@
                 <div class="mx-auto max-w-3xl text-center">
                     <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">Works with</p>
                     <h2 class="mt-4 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-5xl">Brokerages you can connect</h2>
-                    <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-400">Connect read-only through {{ config('brokerages.provider') }}. Helmio cannot trade or move money. Credentials are entered on the connection provider’s page, not in Helmio.</p>
-                    <p class="mx-auto mt-4 max-w-2xl text-sm leading-6 text-amber-200">The SnapTrade account decides which institutions connect. This repository does not include that list, so the names below are still placeholders.</p>
+                    <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-400">Connect read-only through {{ config('brokerages.provider') }}. Helmio cannot trade or move money. You sign in on the connection provider’s page, and the connection step shows the institutions available for your account.</p>
                 </div>
-                <ul class="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-3">
-                    @foreach (config('brokerages.supported', []) as $brokerage)
-                        <li class="rounded-full border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-sm font-semibold text-amber-200">{{ $brokerage }}</li>
-                    @endforeach
-                </ul>
+                @if (count(config('brokerages.supported', [])) > 0)
+                    <ul class="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-3">
+                        @foreach (config('brokerages.supported', []) as $brokerage)
+                            <li class="rounded-full border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-200">{{ $brokerage }}</li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         </section>
 
         <section id="founder" data-section="founder" class="border-b border-slate-800/70 bg-white/[0.02]">
-            <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[16rem_1fr] lg:px-8">
-                <div class="flex aspect-[4/5] w-full max-w-xs items-center justify-center rounded-3xl border border-dashed border-amber-400/50 bg-slate-900/70 p-6 text-center" role="img" aria-label="Founder photo placeholder">
-                    <p class="text-sm font-semibold text-amber-300">[TODO: founder photo]</p>
-                </div>
-                <div class="max-w-3xl">
+            <div class="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+                <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">From the founder</p>
                     <div class="mt-5 space-y-4 text-base leading-7 text-slate-300">
                         <p>I built Helmio after I found out my parents were being ripped off by their financial advisor.</p>
-                        <p class="rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-200">[TODO: one sentence only if you can state it accurately, for example: I found [TODO: fee %] or [TODO: product type] that had not been made clear to them. Leave this line out until then.]</p>
                         <p>They trusted someone to look after their money. I had no independent way to see what they were paying or what was happening in their accounts. I built Helmio so other investors would not have to go through that.</p>
                         <p>Helmio is a read-only second look at fees, trading, risk, and diversification. It shows you what deserves attention and the questions to take to your advisor. It is not here to replace a good advisor. It is here so you can see what is going on, and so no family has to find out the hard way.</p>
-                        <p class="text-slate-200">— Darrell <span class="font-semibold text-amber-300">[TODO: last name]</span>, founder. Questions? Email <span class="font-semibold text-amber-300">[TODO: your email]</span> and a real person replies.</p>
+                        <p class="text-slate-200">— Darrell, founder. Questions? <a href="{{ route('contact') }}" class="font-semibold text-blue-300 hover:text-white" data-track="contact_click" data-track-location="founder">Contact Helmio</a> and a real person replies.</p>
                     </div>
                     <p class="mt-5 text-sm leading-6 text-slate-400">Helmio provides monitoring and informational analysis. It is not investment, tax, legal, or accounting advice.</p>
                     <div class="mt-6 flex flex-col gap-3 sm:flex-row">
