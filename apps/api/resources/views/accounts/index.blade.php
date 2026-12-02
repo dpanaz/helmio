@@ -40,6 +40,13 @@
                 </a>
 
                 <a
+                    href="{{ route('statements.create') }}"
+                    class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-slate-600 hover:text-white"
+                >
+                    Upload a statement
+                </a>
+
+                <a
                     href="{{ route('accounts.create') }}"
                     class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
                 >

@@ -51,6 +51,7 @@ use App\Http\Controllers\Admin\OperationsHealthController;
 use App\Http\Controllers\Admin\StripeMetricsController;
 use App\Http\Controllers\Admin\StaffAuditController;
 use App\Http\Controllers\Admin\CustomerBillingController;
+use App\Http\Controllers\StatementImportController;
 use App\Http\Controllers\SupportConversationController;
 
 
@@ -643,6 +644,38 @@ Route::middleware([
             'store',
         ],
     )->name('accounts.store');
+
+    Route::get(
+        '/statements/upload',
+        [
+            StatementImportController::class,
+            'create',
+        ],
+    )->name('statements.create');
+
+    Route::post(
+        '/statements',
+        [
+            StatementImportController::class,
+            'store',
+        ],
+    )->name('statements.store');
+
+    Route::get(
+        '/statements/{statementImport}',
+        [
+            StatementImportController::class,
+            'show',
+        ],
+    )->name('statements.show');
+
+    Route::post(
+        '/statements/{statementImport}/confirm',
+        [
+            StatementImportController::class,
+            'confirm',
+        ],
+    )->name('statements.confirm');
 
     Route::get(
         '/accounts/{investmentAccount}/profile',
