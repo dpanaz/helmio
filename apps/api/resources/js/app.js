@@ -13,6 +13,30 @@ let lastNotificationState = null;
 let notificationPollTimer = null;
 
 /*
+ * Notification state only exists for signed-in users. Public pages mark
+ * themselves as guest pages with <meta name="helmio-auth" content="0">, and
+ * the sync also switches itself off if the server ever answers with something
+ * other than JSON (for example a redirect to the login page).
+ */
+let notificationSyncAvailable =
+    document
+        .querySelector('meta[name="helmio-auth"]')
+        ?.getAttribute('content')
+    !== '0';
+
+function disableNotificationSync() {
+    notificationSyncAvailable = false;
+
+    if (notificationPollTimer) {
+        window.clearInterval(
+            notificationPollTimer,
+        );
+
+        notificationPollTimer = null;
+    }
+}
+
+/*
  * Register Helmio's root-scoped service worker.
  */
 async function registerHelmioServiceWorker() {
@@ -90,6 +114,10 @@ async function registerHelmioServiceWorker() {
  * from Laravel.
  */
 async function fetchNotificationState() {
+    if (! notificationSyncAvailable) {
+        return null;
+    }
+
     const response =
         await fetch(
             '/notifications/state',
@@ -109,6 +137,26 @@ async function fetchNotificationState() {
                     'no-store',
             },
         );
+
+    /*
+     * Signed-out visitors are redirected to the login page (HTML).
+     * Treat that, and any other non-JSON answer, as "no notification
+     * state" instead of failing inside response.json().
+     */
+    const contentType =
+        response.headers.get('content-type')
+        ?? '';
+
+    if (
+        response.redirected
+        || response.status === 401
+        || response.status === 419
+        || ! contentType.includes('json')
+    ) {
+        disableNotificationSync();
+
+        return null;
+    }
 
     if (! response.ok) {
         return null;
@@ -258,6 +306,10 @@ async function updateAppBadge(
  * Check every 10 seconds while Helmio is visible.
  */
 function startNotificationPolling() {
+    if (! notificationSyncAvailable) {
+        return;
+    }
+
     if (notificationPollTimer) {
         window.clearInterval(
             notificationPollTimer,
