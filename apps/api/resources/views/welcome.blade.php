@@ -876,13 +876,26 @@
                                                         <span class="text-[9px] font-semibold uppercase tracking-[0.32em] text-slate-600">Helmio</span>
                                                     </div>
                                                     <div class="bg-slate-950">
-                                                        <img
-                                                            src="{{ asset($item['image']) }}"
-                                                            alt="{{ $item['alt'] }}"
-                                                            loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
-                                                            decoding="async"
-                                                            class="block max-h-[610px] w-full object-contain object-top"
-                                                        >
+                                                        @php
+                                                            $imageBase = preg_replace('/\.png$/', '', $item['image']);
+                                                        @endphp
+                                                        {{-- Screenshots are resized to 1400x937 and also served as WebP (800w/1400w). --}}
+                                                        <picture>
+                                                            <source
+                                                                type="image/webp"
+                                                                srcset="{{ asset($imageBase.'-800.webp') }} 800w, {{ asset($imageBase.'-1400.webp') }} 1400w"
+                                                                sizes="(min-width: 1024px) 45vw, 90vw"
+                                                            >
+                                                            <img
+                                                                src="{{ asset($item['image']) }}"
+                                                                alt="{{ $item['alt'] }}"
+                                                                width="1400"
+                                                                height="937"
+                                                                loading="lazy"
+                                                                decoding="async"
+                                                                class="block h-auto max-h-[610px] w-full object-contain object-top"
+                                                            >
+                                                        </picture>
                                                     </div>
                                                 </div>
                                             </div>
