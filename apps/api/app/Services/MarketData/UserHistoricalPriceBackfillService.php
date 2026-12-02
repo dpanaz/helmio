@@ -18,6 +18,7 @@ class UserHistoricalPriceBackfillService
         User $user,
         CarbonInterface $startDate,
         CarbonInterface $endDate,
+        ?int $maxNetworkImports = null,
     ): array {
         $securities = Security::query()
             ->whereHas(
@@ -31,8 +32,23 @@ class UserHistoricalPriceBackfillService
             ->get();
 
         $results = [];
+        $networkImports = 0;
+        $deferredImports = 0;
 
         foreach ($securities as $security) {
+            if (
+                $maxNetworkImports !== null
+                && $networkImports >= $maxNetworkImports
+                && $this->importer->requiresNetworkFetch(
+                    $security,
+                    $startDate,
+                    $endDate,
+                )
+            ) {
+                $deferredImports++;
+
+                continue;
+            }
             $symbol = trim(
                 (string) (
                     $security->symbol
@@ -119,7 +135,7 @@ class UserHistoricalPriceBackfillService
                  * Normalize the result shape so the console command can
                  * safely print every row.
                  */
-                $results[] = array_merge(
+                $normalized = array_merge(
                     [
                         'security_id' =>
                             $security->id,
@@ -142,6 +158,12 @@ class UserHistoricalPriceBackfillService
                         ? $result
                         : [],
                 );
+
+                if (($normalized['network'] ?? false) === true) {
+                    $networkImports++;
+                }
+
+                $results[] = $normalized;
             } catch (Throwable $exception) {
                 if ($exception instanceof TwelveDataRateLimited) {
                     throw $exception;
@@ -249,6 +271,9 @@ class UserHistoricalPriceBackfillService
                         'failed',
                     )
                     ->count(),
+
+            'deferred_imports' =>
+                $deferredImports,
 
             'results' =>
                 $results,

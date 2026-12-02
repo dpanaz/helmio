@@ -11,7 +11,7 @@ class BrokerageSyncFailedNotification extends Notification
     use Queueable;
 
     public function __construct(
-        private readonly BrokerageConnection $connection,
+        private readonly BrokerageConnection $brokerageConnection,
         private readonly string $errorMessage,
     ) {
     }
@@ -32,7 +32,7 @@ class BrokerageSyncFailedNotification extends Notification
         return [
             'event_key' => sprintf(
                 'brokerage-sync-failed:%d:%s',
-                $this->connection->id,
+                $this->brokerageConnection->id,
                 now()->format('Y-m-d-H'),
             ),
 
@@ -44,8 +44,8 @@ class BrokerageSyncFailedNotification extends Notification
 
             'message' => sprintf(
                 '%s could not be synchronized. %s',
-                $this->connection->brokerage_name
-                    ?: str($this->connection->provider)->title(),
+                $this->brokerageConnection->brokerage_name
+                    ?: str($this->brokerageConnection->provider)->title(),
                 $this->errorMessage,
             ),
 
@@ -56,7 +56,7 @@ class BrokerageSyncFailedNotification extends Notification
             ),
 
             'brokerage_connection_id' =>
-                $this->connection->id,
+                $this->brokerageConnection->id,
 
             'created_for_date' =>
                 now()->toDateString(),

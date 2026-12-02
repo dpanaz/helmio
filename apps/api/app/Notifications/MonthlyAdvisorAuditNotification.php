@@ -2,11 +2,13 @@
 
 namespace App\Notifications;
 
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Collection;
 
 class MonthlyAdvisorAuditNotification extends Notification implements ShouldQueue
 {
@@ -32,12 +34,13 @@ class MonthlyAdvisorAuditNotification extends Notification implements ShouldQueu
     public function toMail(
         object $notifiable,
     ): MailMessage {
-        $audit = $this->reportData['audit'];
-        $generatedAt = $this->reportData['generatedAt'];
+        $viewData = $this->viewData($notifiable);
+        $audit = $viewData['audit'];
+        $generatedAt = $viewData['generatedAt'];
 
         $pdf = Pdf::loadView(
             'audit.report-pdf',
-            $this->reportData,
+            $viewData,
         )
             ->setPaper('letter', 'portrait')
             ->output();
@@ -87,5 +90,42 @@ class MonthlyAdvisorAuditNotification extends Notification implements ShouldQueu
                     'mime' => 'application/pdf',
                 ],
             );
+    }
+
+    /**
+     * Queued monthly audits have been stored without an accounts collection.
+     * Load the user's accounts at render time, including the empty case,
+     * so the PDF does not crash on an undefined $accounts variable.
+     *
+     * @return array<string, mixed>
+     */
+    private function viewData(object $notifiable): array
+    {
+        $data = $this->reportData;
+
+        if (
+            ! isset($data['user'])
+            && $notifiable instanceof User
+        ) {
+            $data['user'] = $notifiable;
+        }
+
+        if (
+            ! array_key_exists('accounts', $data)
+            || $data['accounts'] === null
+        ) {
+            $user = $data['user'] ?? null;
+
+            $data['accounts'] = $user instanceof User
+                ? $user->investmentAccounts()
+                    ->with('institution')
+                    ->orderBy('name')
+                    ->get()
+                : new Collection;
+        }
+
+        $data['accounts'] = collect($data['accounts']);
+
+        return $data;
     }
 }

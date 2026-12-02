@@ -111,7 +111,7 @@
 
             <section class="mt-8 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
                 <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 px-6 py-5">
-                    <div><h2 class="text-lg font-semibold text-white">Failed queue jobs</h2><p class="mt-1 text-sm text-slate-400">Showing the latest {{ $failedJobs->count() }} of {{ $failedJobCount }}. Retry only after reviewing the cause. Clear resolved historical failures without retrying them; both actions are audited.</p></div>
+                    <div><h2 class="text-lg font-semibold text-white">Failed queue jobs</h2><p class="mt-1 text-sm text-slate-400">Showing {{ $failedJobs->firstItem() ?? 0 }}–{{ $failedJobs->lastItem() ?? 0 }} of {{ $failedJobCount }}. Retry only after reviewing the cause. Clear resolved historical failures without retrying them; both actions are audited.</p></div>
                     @if (auth()->user()->hasStaffPermission('staff.manage') && $failedJobs->isNotEmpty())
                         <div class="flex items-center gap-4">
                             <label class="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" aria-label="Select all visible failed jobs" onchange="document.querySelectorAll('input[form=&quot;clear-failed-jobs&quot;]').forEach(box => box.checked = this.checked)" class="rounded border-slate-600 bg-slate-950 text-blue-500"> Select all shown</label>
@@ -136,6 +136,9 @@
                         <p class="px-6 py-10 text-center text-sm text-slate-500">No failed queue jobs.</p>
                     @endforelse
                 </div>
+                @if ($failedJobs->hasPages())
+                    <div class="border-t border-slate-800 px-6 py-4">{{ $failedJobs->links() }}</div>
+                @endif
             </section>
 
             <div class="mt-8 grid gap-6 xl:grid-cols-2">

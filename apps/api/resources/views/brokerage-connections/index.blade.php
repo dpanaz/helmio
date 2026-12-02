@@ -58,7 +58,10 @@
 
         $attentionConnectionCount =
             $connections
-                ->where('status', 'error')
+                ->whereIn('status', [
+                    'error',
+                    'reauthorization_required',
+                ])
                 ->count();
 
         $importedAccountCount =
@@ -341,6 +344,9 @@
                                 'error' =>
                                     'border-red-500/20 bg-red-500/10 text-red-300',
 
+                                'reauthorization_required' =>
+                                    'border-amber-500/20 bg-amber-500/10 text-amber-300',
+
                                 'disabled',
                                 'disconnected' =>
                                     'border-slate-700 bg-slate-800 text-slate-400',
@@ -353,6 +359,7 @@
                                 'active' => 'bg-emerald-400',
                                 'syncing' => 'bg-blue-400',
                                 'error' => 'bg-red-400',
+                                'reauthorization_required' => 'bg-amber-400',
                                 'disabled',
                                 'disconnected' => 'bg-slate-500',
                                 default => 'bg-amber-400',
@@ -457,7 +464,14 @@
                                             View Accounts
                                         </a>
 
-                                        @if (
+                                        @if ($connection->needsReauthorization())
+                                            <a
+                                                href="{{ route('brokerage-connections.create') }}"
+                                                class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
+                                            >
+                                                Reconnect brokerage
+                                            </a>
+                                        @elseif (
                                             ! in_array(
                                                 $connection->status,
                                                 [

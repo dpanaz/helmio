@@ -40,6 +40,9 @@ class HistoricalSecurityPriceImporter
 
                 'reason' =>
                     'Security has no symbol.',
+
+                'network' =>
+                    false,
             ];
         }
 
@@ -71,17 +74,19 @@ class HistoricalSecurityPriceImporter
 
                 'reason' =>
                     'Cash-equivalent security.',
+
+                'network' =>
+                    false,
             ];
         }
 
         // A rate-limited analytics run restarts its backfill on the next
         // queue attempt. Keep completed securities from consuming credits again.
-        $completedKey = sprintf(
-            'twelve-data:imported:%d:%s:%s:%s',
-            $security->id,
-            hash('sha256', $symbol),
-            $startDate->toDateString(),
-            $endDate->toDateString(),
+        $completedKey = $this->completedCacheKey(
+            $security,
+            $symbol,
+            $startDate,
+            $endDate,
         );
 
         if (Cache::get($completedKey)) {
@@ -90,6 +95,7 @@ class HistoricalSecurityPriceImporter
                 'symbol' => $symbol,
                 'imported' => 0,
                 'status' => 'complete',
+                'network' => false,
             ];
         }
 
@@ -106,6 +112,7 @@ class HistoricalSecurityPriceImporter
                 'imported' => 0,
                 'status' => 'skipped_invalid_symbol',
                 'reason' => 'Market-data provider did not recognize this security identifier.',
+                'network' => true,
             ];
         }
 
@@ -171,6 +178,46 @@ class HistoricalSecurityPriceImporter
 
             'status' =>
                 'complete',
+
+            'network' =>
+                true,
         ];
+    }
+
+    public function requiresNetworkFetch(
+        Security $security,
+        CarbonInterface $startDate,
+        CarbonInterface $endDate,
+    ): bool {
+        $symbol = trim((string) $security->symbol);
+
+        if (
+            $symbol === ''
+            || in_array($security->security_type, ['cash'], true)
+        ) {
+            return false;
+        }
+
+        return ! Cache::get($this->completedCacheKey(
+            $security,
+            $symbol,
+            $startDate,
+            $endDate,
+        ));
+    }
+
+    private function completedCacheKey(
+        Security $security,
+        string $symbol,
+        CarbonInterface $startDate,
+        CarbonInterface $endDate,
+    ): string {
+        return sprintf(
+            'twelve-data:imported:%d:%s:%s:%s',
+            $security->id,
+            hash('sha256', $symbol),
+            $startDate->toDateString(),
+            $endDate->toDateString(),
+        );
     }
 }

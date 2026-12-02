@@ -9,9 +9,34 @@ use Illuminate\Support\Collection;
 
 class PortfolioCashFlowService
 {
+    /**
+     * @var array<int, Collection<int, InvestmentTransaction>>|null
+     */
+    private ?array $preloadedTransactions = null;
+
     public function __construct(
         private readonly CashFlowClassifier $classifier
     ) {
+    }
+
+    /**
+     * @param Collection<int, InvestmentTransaction> $transactions
+     */
+    public function preload(Collection $transactions): void
+    {
+        $grouped = [];
+
+        foreach ($transactions as $transaction) {
+            $grouped[$transaction->investment_account_id] ??= collect();
+            $grouped[$transaction->investment_account_id]->push($transaction);
+        }
+
+        $this->preloadedTransactions = $grouped;
+    }
+
+    public function clearPreload(): void
+    {
+        $this->preloadedTransactions = null;
     }
 
     /**
@@ -45,6 +70,19 @@ class PortfolioCashFlowService
         int $investmentAccountId,
         CarbonInterface $date
     ): array {
+        $day = $date->toDateString();
+
+        if ($this->preloadedTransactions !== null) {
+            $transactions = ($this->preloadedTransactions[$investmentAccountId] ?? collect())
+                ->filter(
+                    fn (InvestmentTransaction $transaction): bool =>
+                        $transaction->transaction_date->toDateString() === $day
+                )
+                ->values();
+
+            return $this->summarize($transactions);
+        }
+
         $transactions = InvestmentTransaction::query()
             ->where(
                 'investment_account_id',
@@ -52,7 +90,7 @@ class PortfolioCashFlowService
             )
             ->whereDate(
                 'transaction_date',
-                $date->toDateString()
+                $day
             )
             ->get();
 

@@ -5,9 +5,48 @@ namespace App\Services\Analytics\Performance;
 use App\Models\Holding;
 use App\Models\InvestmentTransaction;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 class HistoricalQuantityService
 {
+    /**
+     * @var array<string, Collection<int, InvestmentTransaction>>|null
+     */
+    private ?array $preloadedTransactions = null;
+
+    /**
+     * @param Collection<int, InvestmentTransaction> $transactions
+     */
+    public function preload(Collection $transactions): void
+    {
+        $grouped = [];
+
+        foreach ($transactions as $transaction) {
+            $key = $transaction->investment_account_id
+                .'|'.($transaction->security_id ?? 'null');
+
+            $grouped[$key] ??= collect();
+            $grouped[$key]->push($transaction);
+        }
+
+        foreach ($grouped as $key => $rows) {
+            $grouped[$key] = $rows
+                ->sortByDesc(
+                    fn (InvestmentTransaction $transaction): string =>
+                        $transaction->transaction_date->format('Y-m-d')
+                        .sprintf('%020d', $transaction->id)
+                )
+                ->values();
+        }
+
+        $this->preloadedTransactions = $grouped;
+    }
+
+    public function clearPreload(): void
+    {
+        $this->preloadedTransactions = null;
+    }
+
     /**
      * Reconstruct the quantity owned for a holding on a given date.
      *
@@ -20,7 +59,43 @@ class HistoricalQuantityService
     ): float {
         $quantity = (float) $holding->quantity;
 
-        $transactions = InvestmentTransaction::query()
+        $transactions = $this->transactionsAfter(
+            $holding,
+            $date,
+        );
+
+        foreach ($transactions as $transaction) {
+            $quantity = $this->reverseTransaction(
+                currentQuantity: $quantity,
+                transaction: $transaction,
+            );
+        }
+
+        return max(0, round($quantity, 8));
+    }
+
+    /**
+     * @return Collection<int, InvestmentTransaction>
+     */
+    private function transactionsAfter(
+        Holding $holding,
+        CarbonInterface $date,
+    ): Collection {
+        $day = $date->toDateString();
+
+        if ($this->preloadedTransactions !== null) {
+            $key = $holding->investment_account_id
+                .'|'.($holding->security_id ?? 'null');
+
+            return ($this->preloadedTransactions[$key] ?? collect())
+                ->filter(
+                    fn (InvestmentTransaction $transaction): bool =>
+                        $transaction->transaction_date->toDateString() > $day
+                )
+                ->values();
+        }
+
+        return InvestmentTransaction::query()
             ->where(
                 'investment_account_id',
                 $holding->investment_account_id
@@ -32,20 +107,11 @@ class HistoricalQuantityService
             ->whereDate(
                 'transaction_date',
                 '>',
-                $date->toDateString()
+                $day
             )
             ->orderByDesc('transaction_date')
             ->orderByDesc('id')
             ->get();
-
-        foreach ($transactions as $transaction) {
-            $quantity = $this->reverseTransaction(
-                currentQuantity: $quantity,
-                transaction: $transaction,
-            );
-        }
-
-        return max(0, round($quantity, 8));
     }
 
     private function reverseTransaction(

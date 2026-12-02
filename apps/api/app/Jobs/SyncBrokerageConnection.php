@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\BrokerageConnection;
 use App\Notifications\BrokerageSyncFailedNotification;
 use App\Services\Analytics\Pipeline\PortfolioAnalyticsDispatcher;
+use App\Services\Brokerage\BrokerageAuthorizationFailure;
 use App\Services\Brokerage\BrokerageProviderManager;
 use App\Services\Brokerage\BrokerageSyncService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -79,6 +80,9 @@ class SyncBrokerageConnection implements ShouldQueue
 
                     BrokerageConnection
                         ::STATUS_DISCONNECTED,
+
+                    BrokerageConnection
+                        ::STATUS_REAUTHORIZATION_REQUIRED,
                 ],
                 true,
             )
@@ -112,13 +116,27 @@ class SyncBrokerageConnection implements ShouldQueue
                 );
             }
 
-            $providerManager
-                ->driver(
-                    'snaptrade'
-                )
-                ->requestRefresh(
-                    $connection
-                );
+            try {
+                $providerManager
+                    ->driver(
+                        'snaptrade'
+                    )
+                    ->requestRefresh(
+                        $connection
+                    );
+            } catch (Throwable $exception) {
+                if (BrokerageAuthorizationFailure::detected($exception)) {
+                    $syncService->markReauthorizationRequired(
+                        $connection,
+                        null,
+                        $exception,
+                    );
+
+                    return;
+                }
+
+                throw $exception;
+            }
 
             $connection->update([
                 'status' =>

@@ -3,6 +3,7 @@
 namespace App\Services\AdvisorAudit;
 
 use App\Models\AuditRun;
+use App\Models\InvestmentAccount;
 use App\Models\MonthlyAuditSetting;
 use App\Models\User;
 use App\Notifications\AdvisorAuditChangeNotification;
@@ -578,7 +579,24 @@ class AdvisorAuditNotificationService
     private function mailReportData(
         AuditRun $currentRun
     ): array {
+        $currentRun->loadMissing([
+            'user',
+            'findings',
+        ]);
+
+        $accounts = InvestmentAccount::query()
+            ->where('user_id', $currentRun->user_id)
+            ->with('institution')
+            ->orderBy('name')
+            ->get();
+
         return [
+            'user' => $currentRun->user,
+
+            'accounts' => $accounts,
+
+            'findings' => $currentRun->findings,
+
             'audit' => [
                 'audit_grade' =>
                     $currentRun->audit_grade

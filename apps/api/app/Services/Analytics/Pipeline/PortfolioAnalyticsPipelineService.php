@@ -12,7 +12,6 @@ use App\Services\Analytics\HelmScoreService;
 use App\Services\Analytics\Performance\PortfolioValuationGenerator;
 use App\Services\MarketData\UserHistoricalPriceBackfillService;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonPeriod;
 
 class PortfolioAnalyticsPipelineService
 {
@@ -102,64 +101,57 @@ class PortfolioAnalyticsPipelineService
 
                 endDate:
                     $endDate,
+
+                maxNetworkImports:
+                    3,
             );
+
+        /*
+         * A cold portfolio can need a year of prices for every symbol.
+         * Finish a few provider calls per attempt so this job stays inside
+         * its timeout, then let the queue continue with the rest.
+         */
+        if (($priceResult['deferred_imports'] ?? 0) > 0) {
+            return [
+                'deferred_price_imports' =>
+                    $priceResult['deferred_imports'],
+
+                'price_backfill' =>
+                    $priceResult,
+            ];
+        }
 
         /*
          * STEP 2
          * Build weekday portfolio valuation history.
+         *
+         * One preloaded pass replaces a per-day query for every holding,
+         * price, cash balance, and cash flow. That loop exceeded the
+         * 900 second job timeout for ordinary portfolios.
          */
         $run->markStep(
             PortfolioAnalysisRun::STATUS_BUILDING_HISTORY,
             'portfolio_valuations',
         );
 
-        $valuationCount = 0;
-        $valuationErrors = [];
+        $history =
+            $this->valuationGenerator
+                ->generateForUserBetween(
+                    user:
+                        $user,
 
-        $period =
-            CarbonPeriod::create(
-                $startDate,
-                '1 day',
-                $endDate,
-            );
+                    startDate:
+                        $startDate,
 
-        foreach ($period as $date) {
-            $valuationDate =
-                CarbonImmutable::parse(
-                    $date->toDateString(),
+                    endDate:
+                        $endDate,
                 );
 
-            if ($valuationDate->isWeekend()) {
-                continue;
-            }
+        $valuationCount =
+            $history['valuation_count'];
 
-            try {
-                $this->valuationGenerator
-                    ->generateForUser(
-                        user:
-                            $user,
-
-                        valuationDate:
-                            $valuationDate,
-                    );
-
-                $valuationCount++;
-            } catch (\Throwable $exception) {
-                report(
-                    $exception,
-                );
-
-                $valuationErrors[] = [
-                    'date' =>
-                        $valuationDate
-                            ->toDateString(),
-
-                    'message' =>
-                        $exception
-                            ->getMessage(),
-                ];
-            }
-        }
+        $valuationErrors =
+            $history['valuation_errors'];
 
         /*
          * STEP 3
