@@ -19,8 +19,7 @@
                 <p
                     class="mt-2 max-w-3xl text-sm leading-6 text-slate-400"
                 >
-                    Review each account and the brokerage connection that
-                    supplies its portfolio data.
+                    These accounts are read-only. Helmio cannot place trades or move money.
                 </p>
             </div>
 
@@ -47,10 +46,10 @@
                 </a>
 
                 <a
-                    href="{{ route('accounts.create') }}"
+                    href="{{ route('brokerage-connections.create') }}"
                     class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
                 >
-                    Add Account
+                    Connect a brokerage
                 </a>
             </div>
         </div>
@@ -176,15 +175,14 @@
                                 </h3>
 
                                 <p class="mt-1 text-sm text-slate-500">
-                                    Brokerage connection actions and account
-                                    analytics are kept separate.
+                                    Open an account to see what it holds. Nothing here can place a trade.
                                 </p>
                             </div>
 
                             <span
                                 class="inline-flex w-fit rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-300"
                             >
-                                Investor Profile supplies defaults
+                                Your investor profile is the starting point
                             </span>
                         </div>
                     </div>

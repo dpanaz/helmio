@@ -807,13 +807,6 @@ class HelmScoreService
     private function scoreLabel(
         int $score
     ): string {
-        return match (true) {
-            $score >= 90 => 'Excellent',
-            $score >= 80 => 'Very good',
-            $score >= 70 => 'Good',
-            $score >= 60 => 'Fair',
-            $score >= 40 => 'Needs attention',
-            default => 'Action recommended',
-        };
+        return \App\Support\ScoreBand::label($score);
     }
 }

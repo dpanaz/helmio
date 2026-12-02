@@ -96,11 +96,10 @@
 <details class="rounded-3xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
     <summary class="cursor-pointer font-semibold text-blue-300">{{ ($compactDashboard ?? false) ? "Explore detailed analysis and reports" : "View details" }}</summary>
     <p class="mt-4 text-slate-300">Portfolio value: {{ money($review['portfolioValue'] ?? 0) }} · {{ $review['accountCount'] ?? 0 }} connected accounts</p>
-    <p class="mt-2 text-sm text-slate-400">Formula version: {{ data_get($helm, 'formula_version') ?? 'Not available' }}</p>
     <div class="mt-4 grid gap-3 sm:grid-cols-2">
         @foreach (data_get($helm, 'categories', []) as $key => $category)
             <div class="rounded-xl border border-slate-700 p-4">
-                <p class="font-medium text-white">{{ str($key)->replace('_', ' ')->title() }}</p>
+                <p class="font-medium text-white">{{ \App\Support\ScoreBand::categoryName((string) $key) }}</p>
                 <p class="mt-1 text-slate-400">{{ is_numeric(data_get($category, 'score')) ? data_get($category, 'score').'/100 · '.data_get($category, 'label', '') : 'Not enough data to assess' }}</p>
                 @foreach (collect(data_get($category, 'warnings', []))->filter(fn ($v) => is_string($v)) as $warning)
                     <p class="mt-2 text-sm text-amber-300">{{ $warning }}</p>
@@ -121,11 +120,10 @@
 <details class="rounded-3xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
     <summary class="cursor-pointer font-semibold text-blue-300">View details</summary>
     <p class="mt-4 text-slate-300">Portfolio value: {{ money($review['portfolioValue'] ?? 0) }} · {{ $review['accountCount'] ?? 0 }} connected accounts</p>
-    <p class="mt-2 text-sm text-slate-400">Formula version: {{ data_get($helm, 'formula_version') ?? 'Not available' }}</p>
     <div class="mt-4 grid gap-3 sm:grid-cols-2">
         @foreach (data_get($helm, 'categories', []) as $key => $category)
             <div class="rounded-xl border border-slate-700 p-4">
-                <p class="font-medium text-white">{{ str($key)->replace('_', ' ')->title() }}</p>
+                <p class="font-medium text-white">{{ \App\Support\ScoreBand::categoryName((string) $key) }}</p>
                 <p class="mt-1 text-slate-400">{{ is_numeric(data_get($category, 'score')) ? data_get($category, 'score').'/100 · '.data_get($category, 'label', '') : 'Not enough data to assess' }}</p>
                 @foreach (collect(data_get($category, 'warnings', []))->filter(fn ($v) => is_string($v)) as $warning)
                     <p class="mt-2 text-sm text-amber-300">{{ $warning }}</p>
