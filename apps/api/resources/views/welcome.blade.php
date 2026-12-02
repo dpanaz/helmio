@@ -8,17 +8,65 @@
         content="width=device-width, initial-scale=1, viewport-fit=cover"
     >
 
-    <meta
-        name="description"
-        content="Helmio provides independent investment oversight by continuously monitoring fees, performance, risk, diversification, trading activity, tax efficiency, advisor behavior, and portfolio changes."
-    >
+    @php
+        $siteUrl = 'https://myhelmio.com';
+        $pageTitle = 'Helmio — Independent Oversight of Your Financial Advisor';
+        $pageDescription = 'Get an independent second look at your financial advisor. Helmio monitors fees, trading, risk, tax, and diversification—then shows what deserves attention.';
+        $ogImage = $siteUrl.'/images/og-home.png';
+        $structuredData = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Organization',
+                    '@id' => $siteUrl.'/#organization',
+                    'name' => 'Helmio',
+                    'url' => $siteUrl.'/',
+                    'logo' => $siteUrl.'/icons/icon-512.png',
+                    'description' => $pageDescription,
+                ],
+                [
+                    '@type' => 'WebSite',
+                    '@id' => $siteUrl.'/#website',
+                    'name' => 'Helmio',
+                    'url' => $siteUrl.'/',
+                    'description' => $pageDescription,
+                    'publisher' => ['@id' => $siteUrl.'/#organization'],
+                ],
+            ],
+        ];
+    @endphp
 
-    <meta
-        name="theme-color"
-        content="#020617"
-    >
+    <title>{{ $pageTitle }}</title>
 
-    <title>Helmio — Independent Investment Oversight</title>
+    <meta name="description" content="{{ $pageDescription }}">
+
+    <meta name="robots" content="index,follow">
+
+    <link rel="canonical" href="{{ $siteUrl }}/">
+
+    <meta name="theme-color" content="#020617">
+
+    {{-- Lets app.js skip notification polling for signed-out visitors --}}
+    <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
+
+    {{-- Open Graph --}}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Helmio">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ $siteUrl }}/">
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Helmio — independent oversight of your financial advisor">
+
+    {{-- Twitter / X --}}
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $pageTitle }}">
+    <meta name="twitter:description" content="{{ $pageDescription }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+
+    <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
 
     <link
         rel="icon"
