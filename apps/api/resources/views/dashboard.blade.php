@@ -208,7 +208,7 @@
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h2 class="text-xl font-semibold text-white">Diversification at a glance</h2>
-                        <p class="mt-1 text-sm text-slate-400">A quick look at the mix, before the full diversification review.</p>
+                        <p class="mt-1 text-sm text-slate-400">The whole account by asset class, including cash. The full review lists each holding and leaves cash out.</p>
                     </div>
                     <a href="{{ route('analytics.diversification') }}" class="text-sm font-medium text-blue-300 hover:underline">Full diversification →</a>
                 </div>
