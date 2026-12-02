@@ -54,8 +54,16 @@
 
     <link
         rel="icon"
+        type="image/x-icon"
+        sizes="any"
+        href="{{ asset('favicon.ico') }}"
+    >
+
+    <link
+        rel="icon"
         type="image/png"
-        href="{{ asset('helmio-logo.png') }}"
+        sizes="192x192"
+        href="{{ asset('icons/icon-192.png') }}"
     >
 
     @vite([
@@ -83,7 +91,7 @@
                     aria-label="Helmio home"
                 >
                     <img
-                        src="{{ asset('helmio-logo.png') }}"
+                        src="{{ asset('icons/logo-96.png') }}"
                         alt="Helmio"
                         class="h-11 w-11 rounded-xl bg-white object-contain p-1 shadow-lg shadow-blue-950/30 transition group-hover:scale-105"
                     >
@@ -221,7 +229,7 @@
                         class="flex items-center gap-3"
                     >
                         <img
-                            src="{{ asset('helmio-logo.png') }}"
+                            src="{{ asset('icons/logo-96.png') }}"
                             alt="Helmio"
                             class="h-10 w-10 rounded-xl bg-white object-contain p-1"
                         >

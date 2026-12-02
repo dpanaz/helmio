@@ -112,7 +112,7 @@
                     class="flex items-center gap-3"
                 >
                     <img
-                        src="{{ asset('icons/icon-192.png') }}"
+                        src="{{ asset('icons/logo-96.png') }}"
                         alt="Helmio"
                         class="h-11 w-11 rounded-xl"
                     >

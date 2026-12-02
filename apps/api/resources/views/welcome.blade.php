@@ -74,7 +74,7 @@
     <header class="sticky top-0 z-50 border-b border-slate-800/70 bg-slate-950/80 backdrop-blur-xl">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-8">
             <a href="/" class="flex items-center gap-3">
-                <img src="{{ asset('icons/icon-192.png') }}" alt="Helmio" class="h-9 w-9 rounded-xl shadow-lg shadow-blue-950/30 sm:h-10 sm:w-10">
+                <img src="{{ asset('icons/logo-96.png') }}" alt="Helmio" width="96" height="96" class="h-9 w-9 rounded-xl shadow-lg shadow-blue-950/30 sm:h-10 sm:w-10">
                 <div>
                     <div class="text-lg font-semibold tracking-[-0.02em] text-white">Helmio</div>
                     <div class="hidden text-[9px] font-semibold uppercase tracking-[0.24em] text-slate-500 sm:block">Independent oversight</div>
@@ -1085,7 +1085,7 @@
                 <div class="flex items-center gap-3">
 
                     <img
-                        src="{{ asset('icons/icon-192.png') }}"
+                        src="{{ asset('icons/logo-96.png') }}"
                         alt="Helmio"
                         class="h-9 w-9 rounded-xl"
                     >
@@ -1185,7 +1185,7 @@
                     <div class="flex items-center gap-3">
 
                         <img
-                            src="{{ asset('icons/icon-192.png') }}"
+                            src="{{ asset('icons/logo-96.png') }}"
                             alt="Helmio"
                             class="h-10 w-10 rounded-xl"
                         >
