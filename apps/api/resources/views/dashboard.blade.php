@@ -71,9 +71,10 @@
                 <p role="status" class="rounded-xl border border-blue-500/30 bg-blue-950/30 px-4 py-3 text-sm text-blue-200">{{ session('status') }}</p>
             @endif
 
-            {{-- Restore the classic top: Helm dial on the left, category health lines on the right. --}}
-            <section aria-label="Helm Score and category health" class="grid overflow-hidden rounded-3xl border border-slate-800 bg-slate-900 shadow-xl lg:grid-cols-[minmax(240px,0.9fr)_minmax(220px,0.9fr)_minmax(0,1.5fr)]">
-                <div class="flex flex-col items-center justify-center border-b border-slate-800 bg-gradient-to-b from-[#14294c] to-slate-900 px-6 py-9 text-center lg:border-b-0 lg:border-r">
+            {{-- Helm dial with the score timeline beneath it, category health on the right. --}}
+            <section aria-label="Helm Score and category health" class="grid overflow-hidden rounded-3xl border border-slate-800 bg-slate-900 shadow-xl lg:grid-cols-[minmax(22rem,1fr)_minmax(0,1.35fr)]">
+                <div class="flex min-w-0 flex-col border-b border-slate-800 bg-gradient-to-b from-[#14294c] to-slate-900 lg:border-b-0 lg:border-r">
+                    <div class="flex flex-col items-center px-6 pt-9 text-center">
                     <p class="text-sm font-semibold uppercase tracking-[0.16em] text-blue-300">Your Helm Score</p>
                     @php
                         $dialColor = match (true) { ! is_numeric($dashboardScore) => '#64748b', (float) $dashboardScore >= 80 => '#22c55e', (float) $dashboardScore >= 70 => '#3b82f6', (float) $dashboardScore >= 60 => '#f59e0b', (float) $dashboardScore >= 40 => '#f97316', default => '#ef4444' };
@@ -96,8 +97,8 @@
                     </div>
                     <p class="mt-5 text-lg font-semibold text-white">{{ is_numeric($dashboardScore) ? data_get($dashboardHelm, 'overall_label', 'Based on available data') : 'Building your score' }}</p>
                     <p class="mt-2 text-xs text-slate-400">Based on available portfolio data</p>
-                </div>
-                <div class="flex flex-col justify-center border-b border-slate-800 px-5 py-6 lg:border-b-0 lg:border-r">
+                    </div>
+                    <div class="mt-7 w-full border-t border-white/10 px-6 pb-8 pt-6">
                     @php
                         $scoreHistoryPoints = collect($scoreHistory ?? [])->filter(fn ($point) => is_numeric($point->overall_score))->values();
                         $showScoreHistory = $scoreHistoryPoints->count() >= 2;
@@ -118,7 +119,7 @@
                                 $coords[] = round($x, 1).','.round($y, 1);
                             }
                         @endphp
-                        <svg viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" class="mt-4 h-28 w-full" role="img" aria-label="Helm Score history from {{ round($chartScores[0]) }} to {{ round($chartScores[$chartCount - 1]) }}">
+                        <svg viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" class="mt-4 block h-auto w-full" style="aspect-ratio: {{ $chartWidth }} / {{ $chartHeight }}" role="img" aria-label="Helm Score history from {{ round($chartScores[0]) }} to {{ round($chartScores[$chartCount - 1]) }}">
                             <line x1="0" y1="{{ $chartHeight - 8 }}" x2="{{ $chartWidth }}" y2="{{ $chartHeight - 8 }}" stroke="#1e293b" stroke-width="1" />
                             <polyline fill="none" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="{{ implode(' ', $coords) }}" />
                             @foreach ($coords as $coord)
@@ -153,8 +154,9 @@
                             @endforelse
                         </div>
                     @endif
+                    </div>
                 </div>
-                <div class="p-6 sm:p-8">
+                <div class="min-w-0 p-6 sm:p-8">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h2 class="text-xl font-semibold text-white">Portfolio health</h2>
