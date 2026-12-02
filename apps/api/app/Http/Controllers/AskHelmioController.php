@@ -197,6 +197,11 @@ class AskHelmioController extends Controller
                 )->get(),
 
             'conversation' => null,
+
+            'prefillQuestion' =>
+                $request->string('question')
+                    ->limit(500)
+                    ->toString(),
         ]);
     }
 

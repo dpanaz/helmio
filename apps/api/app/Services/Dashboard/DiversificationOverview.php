@@ -1,0 +1,229 @@
+<?php
+
+namespace App\Services\Dashboard;
+
+use App\Models\InvestmentAccount;
+use Illuminate\Support\Collection;
+
+/**
+ * Compact diversification snapshot for the dashboard. It uses holdings
+ * already loaded for the page and does not recalculate analytics.
+ */
+class DiversificationOverview
+{
+    /**
+     * @param  Collection<int, InvestmentAccount>  $accounts
+     * @return array<string, mixed>
+     */
+    public function fromAccounts(Collection $accounts): array
+    {
+        $slices = [];
+
+        foreach ($accounts as $account) {
+            $holdings = $account->relationLoaded('holdings')
+                ? $account->holdings
+                : $account->currentHoldings;
+
+            $latestDate = $holdings->max('as_of_date');
+            if ($latestDate !== null) {
+                $holdings = $holdings->filter(
+                    fn ($holding): bool => $holding->as_of_date !== null
+                        && $holding->as_of_date->equalTo($latestDate),
+                );
+            }
+
+            foreach ($holdings as $holding) {
+                $value = (float) $holding->market_value;
+                if ($value <= 0) {
+                    continue;
+                }
+
+                $security = $holding->security;
+                $label = $this->assetLabel(
+                    $security?->asset_class,
+                    $security?->security_type,
+                );
+
+                $slices[] = [
+                    'label' => $label,
+                    'name' => $security?->symbol ?: ($security?->name ?: 'Unknown'),
+                    'full_name' => $security?->name ?: ($security?->symbol ?: 'Unknown'),
+                    'value' => $value,
+                    'sector' => $security?->sector,
+                    'geography' => $this->geography($security?->asset_class, $security?->category),
+                ];
+            }
+
+            $cash = (float) $account->cash_value;
+            if ($cash > 0) {
+                $slices[] = [
+                    'label' => 'Cash',
+                    'name' => 'Cash',
+                    'full_name' => 'Cash in '.$account->name,
+                    'value' => $cash,
+                    'sector' => null,
+                    'geography' => null,
+                ];
+            }
+        }
+
+        $total = array_sum(array_column($slices, 'value'));
+
+        if ($total <= 0) {
+            return [
+                'available' => false,
+                'total' => 0,
+                'mix' => [],
+                'concentrations' => [],
+                'top_sector' => null,
+                'geography' => null,
+                'takeaway' => 'Connect holdings to see how the portfolio is spread across asset classes.',
+            ];
+        }
+
+        $mix = collect($slices)
+            ->groupBy('label')
+            ->map(fn (Collection $group, string $label): array => [
+                'label' => $label,
+                'value' => round($group->sum('value'), 2),
+                'weight' => $group->sum('value') / $total,
+            ])
+            ->sortByDesc('value')
+            ->values()
+            ->all();
+
+        $byName = collect($slices)
+            ->groupBy(fn (array $slice): string => $slice['name'].'|'.$slice['full_name'])
+            ->map(function (Collection $group): array {
+                $first = $group->first();
+
+                return [
+                    'name' => $first['name'],
+                    'full_name' => $first['full_name'],
+                    'value' => round($group->sum('value'), 2),
+                    'weight' => 0,
+                ];
+            })
+            ->sortByDesc('value')
+            ->take(3)
+            ->values()
+            ->map(function (array $row) use ($total): array {
+                $row['weight'] = $row['value'] / $total;
+
+                return $row;
+            })
+            ->all();
+
+        $sectors = collect($slices)
+            ->filter(fn (array $slice): bool => filled($slice['sector']))
+            ->groupBy('sector')
+            ->map(fn (Collection $group, string $sector): array => [
+                'label' => $sector,
+                'weight' => $group->sum('value') / $total,
+            ])
+            ->sortByDesc('weight')
+            ->values();
+
+        $geographies = collect($slices)
+            ->filter(fn (array $slice): bool => filled($slice['geography']))
+            ->groupBy('geography')
+            ->map(fn (Collection $group, string $region): array => [
+                'label' => $region,
+                'weight' => $group->sum('value') / $total,
+            ])
+            ->sortByDesc('weight')
+            ->values();
+
+        $largestClass = $mix[0] ?? null;
+        $largestPosition = $byName[0] ?? null;
+
+        return [
+            'available' => true,
+            'total' => round($total, 2),
+            'mix' => $mix,
+            'concentrations' => $byName,
+            'top_sector' => $sectors->first(),
+            'geography' => $geographies->first(),
+            'geography_available' => $geographies->isNotEmpty(),
+            'takeaway' => $this->takeaway($largestClass, $largestPosition, count($mix)),
+        ];
+    }
+
+    private function assetLabel(?string $assetClass, ?string $securityType): string
+    {
+        $type = strtolower((string) $securityType);
+        $asset = strtolower((string) $assetClass);
+
+        if ($type === 'annuity' || str_contains($asset, 'annuity')) {
+            return 'Annuities';
+        }
+
+        if ($type === 'cash' || $asset === 'cash') {
+            return 'Cash';
+        }
+
+        if (str_contains($asset, 'international')) {
+            return 'International';
+        }
+
+        if (str_contains($asset, 'fixed') || $type === 'bond' || str_contains($asset, 'bond')) {
+            return 'Bonds';
+        }
+
+        if ($type === 'etf' || $type === 'mutual_fund' || str_contains($asset, 'equity') || $type === 'stock') {
+            return filled($assetClass) ? str($assetClass)->replace('_', ' ')->title()->toString() : 'Stocks and funds';
+        }
+
+        return filled($assetClass)
+            ? str($assetClass)->replace('_', ' ')->title()->toString()
+            : 'Other';
+    }
+
+    private function geography(?string $assetClass, ?string $category): ?string
+    {
+        $text = strtolower(trim((string) $assetClass.' '.(string) $category));
+
+        if ($text === '') {
+            return null;
+        }
+
+        if (str_contains($text, 'international') || str_contains($text, 'global') || str_contains($text, 'ex-us') || str_contains($text, 'emerging')) {
+            return 'International';
+        }
+
+        if (str_contains($text, 'us ') || str_contains($text, 'u.s.') || str_contains($text, 'united states') || $text === 'us equity' || str_contains($text, 'us_equity')) {
+            return 'United States';
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $largestClass
+     * @param  array<string, mixed>|null  $largestPosition
+     */
+    private function takeaway(?array $largestClass, ?array $largestPosition, int $classCount): string
+    {
+        if ($largestPosition === null || $largestClass === null) {
+            return 'Holdings are on file, but Helmio could not summarize the mix yet.';
+        }
+
+        $positionShare = round($largestPosition['weight'] * 100);
+        $classShare = round($largestClass['weight'] * 100);
+        $name = $largestPosition['name'];
+
+        if ($positionShare >= 25) {
+            return $name.' is about '.$positionShare.'% of the portfolio, so results lean on that one position.';
+        }
+
+        if ($classShare >= 70 && $classCount > 1) {
+            return 'About '.$classShare.'% sits in '.$largestClass['label'].'. The rest is spread across '.($classCount - 1).' other group'.($classCount - 1 === 1 ? '' : 's').'.';
+        }
+
+        if ($classCount <= 1) {
+            return 'Everything currently on file is in '.$largestClass['label'].'.';
+        }
+
+        return 'The largest group is '.$largestClass['label'].' at about '.$classShare.'%, and no single holding is above '.$positionShare.'%.';
+    }
+}

@@ -2,10 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BrokerageConnection;
+use App\Models\HelmScoreSnapshot;
 use App\Models\PortfolioAnalysisRun;
+use App\Services\Analytics\Pipeline\PortfolioAnalyticsDispatcher;
+use App\Services\Dashboard\AdvisorQuestionSuggestions;
 use App\Services\Dashboard\DashboardService;
+use App\Services\Dashboard\DiversificationOverview;
+use App\Services\Dashboard\ReviewFailureExplainer;
 use App\Services\Support\UnreadSupportService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -15,6 +22,8 @@ class DashboardController extends Controller
         Request $request,
         DashboardService $dashboardService,
         UnreadSupportService $unreadSupport,
+        DiversificationOverview $diversification,
+        AdvisorQuestionSuggestions $questions,
     ): View {
         $userId = $request->user()->id;
 
@@ -26,10 +35,38 @@ class DashboardController extends Controller
             $userId,
         );
 
+        $scoreHistory = HelmScoreSnapshot::query()
+            ->where('user_id', $userId)
+            ->orderByDesc('id')
+            ->limit(12)
+            ->get([
+                'id',
+                'overall_score',
+                'calculated_for_date',
+            ])
+            ->reverse()
+            ->values();
+
+        $diversificationOverview = $diversification->fromAccounts(
+            $dashboard['accounts'] ?? collect(),
+        );
+
         return view('dashboard', [
             'unreadSupportCount' => $unreadSupport->countFor($userId),
             'dashboard' =>
                 $dashboard,
+
+            'scoreHistory' =>
+                $scoreHistory,
+
+            'diversificationOverview' =>
+                $diversificationOverview,
+
+            'advisorQuestions' =>
+                $questions->suggest(
+                    $dashboard,
+                    $diversificationOverview,
+                ),
 
             'accounts' =>
                 $dashboard['accounts']
@@ -125,6 +162,54 @@ class DashboardController extends Controller
             'metadata' =>
                 $run?->metadata ?? [],
         ]);
+    }
+
+    public function reviewStatus(
+        Request $request,
+        ReviewFailureExplainer $explainer,
+    ): View {
+        $user = $request->user();
+
+        $run = $this->latestAnalysisRun(
+            $user->id,
+        );
+
+        $accounts = $user->investmentAccounts()
+            ->withCount('currentHoldings')
+            ->orderBy('name')
+            ->get();
+
+        $connections = BrokerageConnection::query()
+            ->where('user_id', $user->id)
+            ->orderBy('brokerage_name')
+            ->get();
+
+        return view('dashboard.review-status', [
+            'explanation' => $explainer->explain(
+                $run,
+                $accounts,
+                $connections,
+            ),
+            'run' => $run,
+        ]);
+    }
+
+    public function retryReview(
+        Request $request,
+        PortfolioAnalyticsDispatcher $dispatcher,
+    ): RedirectResponse {
+        $dispatcher->dispatch(
+            $request->user(),
+            'manual_retry',
+            force: true,
+        );
+
+        return redirect()
+            ->route('dashboard')
+            ->with(
+                'status',
+                'Helmio is running your review again. This page will keep showing the last finished review until the new one is ready.',
+            );
     }
 
     private function latestAnalysisRun(

@@ -48,8 +48,7 @@
                 $dashboardHelm = $dashboard['helm'] ?? [];
                 $dashboardScore = data_get($dashboardHelm, 'overall_score');
                 $dashboardCategories = collect(data_get($dashboardHelm, 'categories', []))
-                    ->filter(fn ($category) => is_array($category))
-                    ->take(6);
+                    ->filter(fn ($category) => is_array($category));
                 $dashboardFindings = collect($dashboard['openFindings'] ?? []);
                 $dashboardComparison = $dashboard['auditComparison'] ?? [];
             @endphp
@@ -61,11 +60,18 @@
             @if ($dashboardUpdating)
                 <p role="status" class="rounded-xl border border-blue-500/30 bg-blue-950/30 px-4 py-3 text-sm text-blue-200">Your review is updating. Results below are from the last completed review.</p>
             @elseif (data_get($dashboardAnalysis, 'status') === 'failed')
-                <p role="alert" class="rounded-xl border border-amber-500/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">The latest review could not finish. Any results below are from an earlier review.</p>
+                <a href="{{ route('dashboard.review-status') }}" class="block rounded-xl border border-amber-500/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-200 transition hover:border-amber-400/60">
+                    <p role="alert">The latest review could not finish. Any results below are from an earlier review.</p>
+                    <p class="mt-1 text-xs font-semibold text-amber-100">See what happened and what you can do →</p>
+                </a>
+            @endif
+
+            @if (session('status'))
+                <p role="status" class="rounded-xl border border-blue-500/30 bg-blue-950/30 px-4 py-3 text-sm text-blue-200">{{ session('status') }}</p>
             @endif
 
             {{-- Restore the classic top: Helm dial on the left, category health lines on the right. --}}
-            <section aria-label="Helm Score and category health" class="grid overflow-hidden rounded-3xl border border-slate-800 bg-slate-900 shadow-xl lg:grid-cols-[minmax(270px,1fr)_minmax(0,2fr)]">
+            <section aria-label="Helm Score and category health" class="grid overflow-hidden rounded-3xl border border-slate-800 bg-slate-900 shadow-xl lg:grid-cols-[minmax(240px,0.9fr)_minmax(220px,0.9fr)_minmax(0,1.5fr)]">
                 <div class="flex flex-col items-center justify-center border-b border-slate-800 bg-gradient-to-b from-[#14294c] to-slate-900 px-6 py-9 text-center lg:border-b-0 lg:border-r">
                     <p class="text-sm font-semibold uppercase tracking-[0.16em] text-blue-300">Your Helm Score</p>
                     @php
@@ -89,6 +95,63 @@
                     </div>
                     <p class="mt-5 text-lg font-semibold text-white">{{ is_numeric($dashboardScore) ? data_get($dashboardHelm, 'overall_label', 'Based on available data') : 'Building your score' }}</p>
                     <p class="mt-2 text-xs text-slate-400">Based on available portfolio data</p>
+                </div>
+                <div class="flex flex-col justify-center border-b border-slate-800 px-5 py-6 lg:border-b-0 lg:border-r">
+                    @php
+                        $scoreHistoryPoints = collect($scoreHistory ?? [])->filter(fn ($point) => is_numeric($point->overall_score))->values();
+                        $showScoreHistory = $scoreHistoryPoints->count() >= 2;
+                    @endphp
+                    @if ($showScoreHistory)
+                        <p class="text-sm font-semibold text-white">Helm Score over time</p>
+                        <p class="mt-1 text-xs text-slate-400">Each point is a saved review. The newest is on the right.</p>
+                        @php
+                            $chartScores = $scoreHistoryPoints->map(fn ($point) => (float) $point->overall_score)->all();
+                            $chartCount = count($chartScores);
+                            $chartWidth = 280;
+                            $chartHeight = 96;
+                            $chartPad = 8;
+                            $coords = [];
+                            foreach ($chartScores as $index => $chartScore) {
+                                $x = $chartCount === 1 ? $chartWidth / 2 : $chartPad + ($index / ($chartCount - 1)) * ($chartWidth - ($chartPad * 2));
+                                $y = $chartPad + (1 - (min(100, max(0, $chartScore)) / 100)) * ($chartHeight - ($chartPad * 2));
+                                $coords[] = round($x, 1).','.round($y, 1);
+                            }
+                        @endphp
+                        <svg viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" class="mt-4 h-28 w-full" role="img" aria-label="Helm Score history from {{ round($chartScores[0]) }} to {{ round($chartScores[$chartCount - 1]) }}">
+                            <line x1="0" y1="{{ $chartHeight - 8 }}" x2="{{ $chartWidth }}" y2="{{ $chartHeight - 8 }}" stroke="#1e293b" stroke-width="1" />
+                            <polyline fill="none" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="{{ implode(' ', $coords) }}" />
+                            @foreach ($coords as $coord)
+                                @php [$cx, $cy] = explode(',', $coord); @endphp
+                                <circle cx="{{ $cx }}" cy="{{ $cy }}" r="3.5" fill="#bfdbfe" />
+                            @endforeach
+                        </svg>
+                        <p class="mt-2 text-xs text-slate-500">{{ $scoreHistoryPoints->first()->calculated_for_date?->format('M j, Y') ?? 'Earlier' }} → {{ $scoreHistoryPoints->last()->calculated_for_date?->format('M j, Y') ?? 'Latest' }}</p>
+                    @else
+                        <p class="text-sm font-semibold text-white">Category breakdown</p>
+                        <p class="mt-1 text-xs text-slate-400">A score history chart will replace this after a second saved review.</p>
+                        <div class="mt-4 space-y-3">
+                            @forelse ($dashboardCategories as $key => $category)
+                                @php
+                                    $breakdownScore = data_get($category, 'score');
+                                    $breakdownHasScore = is_numeric($breakdownScore);
+                                    $breakdownPercent = $breakdownHasScore ? min(100, max(0, (float) $breakdownScore)) : 0;
+                                @endphp
+                                <div>
+                                    <div class="mb-1 flex justify-between text-xs text-slate-300">
+                                        <span>{{ $key === 'risk' ? 'Risk Management' : str($key)->replace('_', ' ')->title() }}</span>
+                                        <span class="tabular-nums">{{ $breakdownHasScore ? round($breakdownScore) : '—' }}</span>
+                                    </div>
+                                    <div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                                        @if ($breakdownHasScore)
+                                            <div class="h-full rounded-full bg-blue-400" style="width: {{ $breakdownPercent }}%"></div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="text-sm text-slate-400">Category scores will appear after the first completed review.</p>
+                            @endforelse
+                        </div>
+                    @endif
                 </div>
                 <div class="p-6 sm:p-8">
                     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -115,7 +178,7 @@
                                     $categoryColor = match (true) { ! $categoryHasScore => '#64748b', $categoryPercent >= 80 => '#22c55e', $categoryPercent >= 70 => '#3b82f6', $categoryPercent >= 60 => '#f59e0b', $categoryPercent >= 40 => '#f97316', default => '#ef4444' };
                                     $categoryStatus = match (true) { ! $categoryHasScore => 'Not assessed', $categoryPercent >= 80 => 'Strong', $categoryPercent >= 70 => 'Good', $categoryPercent >= 60 => 'Watch', $categoryPercent >= 40 => 'Concern', default => 'Critical' };
                                 @endphp
-                                <div>
+                                <a href="{{ route('dashboard.categories.show', $key) }}" class="block rounded-xl px-2 py-1 transition hover:bg-slate-800/70">
                                     <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                                         <span class="font-semibold text-slate-100">{{ $key === 'risk' ? 'Risk Management' : str($key)->replace('_', ' ')->title() }}</span>
                                         <span class="font-medium tabular-nums" style="color: {{ $categoryColor }}">{{ $categoryStatus }} · {{ $categoryHasScore ? round($categoryScore).'/100' : '—' }}</span>
@@ -125,7 +188,7 @@
                                             <div class="helmio-category-graph h-full rounded-full" style="width: {{ $categoryPercent }}%; background-color: {{ $categoryColor }}"></div>
                                         @endif
                                     </div>
-                                </div>
+                                </a>
                             @endforeach
                         </div>
                     @else
@@ -135,7 +198,71 @@
                 </div>
             </section>
 
-            {{-- Keep the homepage focused on the three numbers customers need first. --}}
+            @php $mix = collect($diversificationOverview['mix'] ?? []); @endphp
+            <section aria-label="Diversification overview" class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-lg sm:p-8">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-semibold text-white">Diversification at a glance</h2>
+                        <p class="mt-1 text-sm text-slate-400">A quick look at the mix, before the full diversification review.</p>
+                    </div>
+                    <a href="{{ route('analytics.diversification') }}" class="text-sm font-medium text-blue-300 hover:underline">Full diversification →</a>
+                </div>
+                @if ($diversificationOverview['available'] ?? false)
+                    <p class="mt-4 text-sm leading-6 text-slate-200">{{ $diversificationOverview['takeaway'] }}</p>
+                    <div class="mt-5 grid gap-6 lg:grid-cols-3">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Asset mix</p>
+                            <div class="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-800">
+                                @foreach ($mix as $slice)
+                                    <div class="h-full" style="width: {{ round(($slice['weight'] ?? 0) * 100, 2) }}%; background: hsl({{ ($loop->index * 48) % 360 }} 70% 55%)" title="{{ $slice['label'] }}"></div>
+                                @endforeach
+                            </div>
+                            <ul class="mt-3 space-y-1 text-sm text-slate-300">
+                                @foreach ($mix->take(5) as $slice)
+                                    <li class="flex justify-between gap-3"><span>{{ $slice['label'] }}</span><span class="tabular-nums text-slate-400">{{ round(($slice['weight'] ?? 0) * 100) }}%</span></li>
+                                @endforeach
+                            </ul>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Largest positions</p>
+                            <ul class="mt-3 space-y-2 text-sm text-slate-200">
+                                @foreach ($diversificationOverview['concentrations'] ?? [] as $position)
+                                    <li class="flex justify-between gap-3"><span class="truncate">{{ $position['name'] }}</span><span class="tabular-nums text-slate-400">{{ round(($position['weight'] ?? 0) * 100) }}%</span></li>
+                                @endforeach
+                            </ul>
+                        </div>
+                        <div class="space-y-3 text-sm text-slate-300">
+                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Sector and geography</p>
+                            @if (! empty($diversificationOverview['top_sector']))
+                                <p>Largest sector: {{ $diversificationOverview['top_sector']['label'] }} · {{ round($diversificationOverview['top_sector']['weight'] * 100) }}%</p>
+                            @else
+                                <p>Sector data is not on file for these holdings.</p>
+                            @endif
+                            @if ($diversificationOverview['geography_available'] ?? false)
+                                <p>Largest geography we can see: {{ $diversificationOverview['geography']['label'] }} · {{ round($diversificationOverview['geography']['weight'] * 100) }}%</p>
+                            @else
+                                <p>Geography is not reported for these holdings.</p>
+                            @endif
+                        </div>
+                    </div>
+                @else
+                    <p class="mt-4 text-sm text-slate-400">{{ $diversificationOverview['takeaway'] ?? 'Diversification will appear after holdings are imported.' }}</p>
+                @endif
+            </section>
+
+            <section aria-label="Questions for your advisor" class="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-lg sm:p-8">
+                <h2 class="text-xl font-semibold text-white">Top 3 questions to ask your advisor</h2>
+                <p class="mt-1 text-sm text-slate-400">Drawn from your latest review when one is available. Otherwise they come from the portfolio on file.</p>
+                <ol class="mt-5 space-y-3">
+                    @foreach ($advisorQuestions ?? [] as $item)
+                        <li class="rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3">
+                            <a href="{{ route('ask-helmio.create', ['question' => $item['question']]) }}" class="font-medium text-blue-200 hover:underline">{{ $item['question'] }}</a>
+                            <p class="mt-1 text-xs text-slate-500">{{ $item['source'] === 'review' ? 'From your latest review' : 'From your current portfolio' }} · Opens Ask Helmio</p>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
+
             <section aria-label="Portfolio snapshot" class="grid gap-4 sm:grid-cols-3">
                 <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-lg">
                     <p class="text-sm text-slate-400">Portfolio value</p>
