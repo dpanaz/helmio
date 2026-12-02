@@ -42,6 +42,7 @@
                     <p class="mt-2 text-sm text-slate-400">Your portfolio health, priorities, and next steps in one place.</p>
                 </div>
                 <a href="{{ route('accounts.index') }}" class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-blue-200 hover:border-blue-500">View accounts →</a>
+                <a href="{{ route('statements.create') }}" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500">Upload a statement</a>
             </div>
 
             @php
