@@ -31,7 +31,7 @@
 
                         <div class="flex items-center gap-4">
                             <img
-                                src="{{ asset('icons/icon-192.png') }}"
+                                src="{{ asset('icons/logo-96.png') }}"
                                 alt="Helmio"
                                 class="h-12 w-12 rounded-2xl shadow-lg"
                             >

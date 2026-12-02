@@ -75,6 +75,8 @@
         rel="stylesheet"
     >
 
+    <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
+
     @vite([
         'resources/css/app.css',
         'resources/js/app.js',
@@ -112,7 +114,7 @@
                     class="flex items-center gap-3"
                 >
                     <img
-                        src="{{ asset('icons/icon-192.png') }}"
+                        src="{{ asset('icons/logo-96.png') }}"
                         alt="Helmio"
                         class="h-11 w-11 rounded-xl"
                     >

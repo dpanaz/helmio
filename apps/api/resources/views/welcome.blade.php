@@ -8,32 +8,77 @@
         content="width=device-width, initial-scale=1, viewport-fit=cover"
     >
 
-    <meta
-        name="description"
-        content="Helmio provides independent investment oversight by continuously monitoring fees, performance, risk, diversification, trading activity, tax efficiency, advisor behavior, and portfolio changes."
-    >
+    @php
+        $siteUrl = 'https://myhelmio.com';
+        $pageTitle = 'Helmio — Independent Oversight of Your Financial Advisor';
+        $pageDescription = 'Get an independent second look at your financial advisor. Helmio monitors fees, trading, risk, tax, and diversification—then shows what deserves attention.';
+        $ogImage = $siteUrl.'/images/og-home.png';
+        $structuredData = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Organization',
+                    '@id' => $siteUrl.'/#organization',
+                    'name' => 'Helmio',
+                    'url' => $siteUrl.'/',
+                    'logo' => $siteUrl.'/icons/icon-512.png',
+                    'description' => $pageDescription,
+                ],
+                [
+                    '@type' => 'WebSite',
+                    '@id' => $siteUrl.'/#website',
+                    'name' => 'Helmio',
+                    'url' => $siteUrl.'/',
+                    'description' => $pageDescription,
+                    'publisher' => ['@id' => $siteUrl.'/#organization'],
+                ],
+            ],
+        ];
+    @endphp
 
-    <meta
-        name="theme-color"
-        content="#020617"
-    >
+    <title>{{ $pageTitle }}</title>
 
-    <title>Helmio — Independent Investment Oversight</title>
+    <meta name="description" content="{{ $pageDescription }}">
+
+    <meta name="robots" content="index,follow">
+
+    <link rel="canonical" href="{{ $siteUrl }}/">
+
+    <meta name="theme-color" content="#020617">
+
+    {{-- Lets app.js skip notification polling for signed-out visitors --}}
+    <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
+
+    {{-- Open Graph --}}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Helmio">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ $siteUrl }}/">
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Helmio — independent oversight of your financial advisor">
+
+    {{-- Twitter / X --}}
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $pageTitle }}">
+    <meta name="twitter:description" content="{{ $pageDescription }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+
+    <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
 
     <link
         rel="icon"
         type="image/x-icon"
-        href="{{ asset('favicon.ico') }}"
-    >
-
-    <link
-        rel="shortcut icon"
+        sizes="any"
         href="{{ asset('favicon.ico') }}"
     >
 
     <link
         rel="icon"
         type="image/png"
+        sizes="192x192"
         href="{{ asset('icons/icon-192.png') }}"
     >
 
@@ -74,10 +119,10 @@
     <header class="sticky top-0 z-50 border-b border-slate-800/70 bg-slate-950/80 backdrop-blur-xl">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-8">
             <a href="/" class="flex items-center gap-3">
-                <img src="{{ asset('icons/icon-192.png') }}" alt="Helmio" class="h-9 w-9 rounded-xl shadow-lg shadow-blue-950/30 sm:h-10 sm:w-10">
+                <img src="{{ asset('icons/logo-96.png') }}" alt="Helmio" width="96" height="96" class="h-9 w-9 rounded-xl shadow-lg shadow-blue-950/30 sm:h-10 sm:w-10">
                 <div>
                     <div class="text-lg font-semibold tracking-[-0.02em] text-white">Helmio</div>
-                    <div class="hidden text-[9px] font-semibold uppercase tracking-[0.24em] text-slate-500 sm:block">Independent oversight</div>
+                    <div class="hidden text-[9px] font-semibold uppercase tracking-[0.24em] text-slate-400 sm:block">Independent oversight</div>
                 </div>
             </a>
 
@@ -86,6 +131,8 @@
                 <a href="#what-helmio-watches" class="text-sm font-medium text-slate-400 transition hover:text-white">What we monitor</a>
                 <a href="#product-tour" class="text-sm font-medium text-slate-400 transition hover:text-white">Product tour</a>
                 <a href="#how-it-works" class="text-sm font-medium text-slate-400 transition hover:text-white">How it works</a>
+                <a href="{{ route('billing.pricing') }}" class="text-sm font-medium text-slate-400 transition hover:text-white">Pricing</a>
+                <a href="{{ route('marketing.security') }}" class="text-sm font-medium text-slate-400 transition hover:text-white">Security</a>
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-3">
@@ -145,6 +192,12 @@
                         @endauth
                     </div>
 
+                    @guest
+                        <p class="mt-3 text-sm text-slate-300">
+                            {{ number_format((int) ($trialDays ?? 14)) }}-day free trial.@if (! empty($monthlyAmount)) Then ${{ number_format((float) $monthlyAmount, 2) }}/month.@endif Cancel anytime.
+                        </p>
+                    @endguest
+
                     <div class="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400">
                         @foreach (['Read-only connections', 'No trading authority', 'Built for investors'] as $trustItem)
                             <span class="inline-flex items-center gap-2">
@@ -161,7 +214,7 @@
                         <div class="rounded-3xl border border-slate-800 bg-slate-950 p-4 sm:p-6" style="background-color:#061022;">
                             <div class="flex items-center justify-between">
                                 <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">Portfolio oversight</p>
+                                    <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">Portfolio oversight</p>
                                     <p class="mt-1 text-sm font-semibold text-white">Your portfolio today</p>
                                 </div>
                                 <span class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">Monitoring active</span>
@@ -186,8 +239,8 @@
                                                 </g>
                                                 <circle cx="180" cy="180" r="10" fill="#cbd5e1" />
                                                 <circle cx="180" cy="180" r="17" fill="none" stroke="#1e293b" stroke-width="7" />
-                                                <text x="22" y="202" fill="#64748b" font-size="13" font-weight="700">0</text>
-                                                <text x="318" y="202" fill="#64748b" font-size="13" font-weight="700">100</text>
+                                                <text x="22" y="202" fill="#94a3b8" font-size="13" font-weight="700">0</text>
+                                                <text x="318" y="202" fill="#94a3b8" font-size="13" font-weight="700">100</text>
                                             </svg>
                                         </div>
                                         <div class="-mt-1 text-center">
@@ -224,7 +277,7 @@
                                 @foreach ([['12','areas monitored'],['3','priority findings'],['24/7','ongoing oversight']] as $stat)
                                     <div class="rounded-xl ring-1 ring-inset ring-slate-800/60 bg-white/[0.025] px-3 py-3 text-center">
                                         <div class="text-lg font-semibold text-white">{{ $stat[0] }}</div>
-                                        <div class="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-slate-500">{{ $stat[1] }}</div>
+                                        <div class="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-slate-400">{{ $stat[1] }}</div>
                                     </div>
                                 @endforeach
                             </div>
@@ -243,7 +296,7 @@
                 ] as $item)
                     <div class="flex gap-4 py-2">
                         <span class="mt-0.5 text-xs font-semibold text-blue-400">{{ $item[0] }}</span>
-                        <div><h2 class="font-semibold text-white">{{ $item[1] }}</h2><p class="mt-1.5 text-sm leading-6 text-slate-500">{{ $item[2] }}</p></div>
+                        <div><h2 class="font-semibold text-white">{{ $item[1] }}</h2><p class="mt-1.5 text-sm leading-6 text-slate-400">{{ $item[2] }}</p></div>
                     </div>
                 @endforeach
             </div>
@@ -284,7 +337,7 @@
                             </span>
                         </div>
                         <h3 class="mt-5 text-lg font-semibold tracking-tight text-slate-100">Fees &amp; Costs</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-500">Advisor fees, fund expenses, account charges and trading costs.</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-400">Advisor fees, fund expenses, account charges and trading costs.</p>
                     </article>
 
                     <article class="group rounded-3xl bg-slate-900/55 p-5 shadow-xl shadow-black/10 ring-1 ring-inset ring-slate-800/70 transition duration-300 hover:-translate-y-1 hover:bg-slate-900/80 hover:ring-blue-500/20 sm:p-6">
@@ -295,7 +348,7 @@
                             <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Monitored</span>
                         </div>
                         <h3 class="mt-5 text-lg font-semibold tracking-tight text-slate-100">Performance</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-500">Returns, benchmarks and historical portfolio results.</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-400">Returns, benchmarks and historical portfolio results.</p>
                     </article>
 
                     <article class="group rounded-3xl bg-slate-900/55 p-5 shadow-xl shadow-black/10 ring-1 ring-inset ring-slate-800/70 transition duration-300 hover:-translate-y-1 hover:bg-slate-900/80 hover:ring-blue-500/20 sm:p-6">
@@ -306,7 +359,7 @@
                             <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Monitored</span>
                         </div>
                         <h3 class="mt-5 text-lg font-semibold tracking-tight text-slate-100">Portfolio Risk</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-500">Volatility, drawdowns, exposure and risk characteristics.</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-400">Volatility, drawdowns, exposure and risk characteristics.</p>
                     </article>
 
                     <article class="group rounded-3xl bg-slate-900/55 p-5 shadow-xl shadow-black/10 ring-1 ring-inset ring-slate-800/70 transition duration-300 hover:-translate-y-1 hover:bg-slate-900/80 hover:ring-blue-500/20 sm:p-6">
@@ -317,7 +370,7 @@
                             <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Monitored</span>
                         </div>
                         <h3 class="mt-5 text-lg font-semibold tracking-tight text-slate-100">Diversification</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-500">Concentration across holdings, sectors and asset classes.</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-400">Concentration across holdings, sectors and asset classes.</p>
                     </article>
 
                     <article class="relative overflow-hidden rounded-3xl bg-blue-600/10 p-5 shadow-2xl shadow-blue-950/20 ring-1 ring-inset ring-blue-400/25 sm:p-6">
@@ -346,7 +399,7 @@
                             <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Monitored</span>
                         </div>
                         <h3 class="mt-5 text-lg font-semibold tracking-tight text-slate-100">Trading Activity</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-500">Turnover, transaction volume, round trips and unusual patterns.</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-400">Turnover, transaction volume, round trips and unusual patterns.</p>
                     </article>
 
                     <article class="group rounded-3xl bg-slate-900/55 p-5 shadow-xl shadow-black/10 ring-1 ring-inset ring-slate-800/70 transition duration-300 hover:-translate-y-1 hover:bg-slate-900/80 hover:ring-blue-500/20 sm:p-6">
@@ -357,7 +410,7 @@
                             <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Monitored</span>
                         </div>
                         <h3 class="mt-5 text-lg font-semibold tracking-tight text-slate-100">Tax Efficiency</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-500">Realized gains, holding periods, dividends and after-tax considerations.</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-400">Realized gains, holding periods, dividends and after-tax considerations.</p>
                     </article>
 
                     <article class="group rounded-3xl bg-slate-900/55 p-5 shadow-xl shadow-black/10 ring-1 ring-inset ring-slate-800/70 transition duration-300 hover:-translate-y-1 hover:bg-slate-900/80 hover:ring-blue-500/20 sm:p-6">
@@ -368,7 +421,7 @@
                             <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Monitored</span>
                         </div>
                         <h3 class="mt-5 text-lg font-semibold tracking-tight text-slate-100">Cash Drag</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-500">Idle cash, deposits, withdrawals and uninvested balances.</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-400">Idle cash, deposits, withdrawals and uninvested balances.</p>
                     </article>
 
                     <article class="group rounded-3xl bg-slate-900/55 p-5 shadow-xl shadow-black/10 ring-1 ring-inset ring-slate-800/70 transition duration-300 hover:-translate-y-1 hover:bg-slate-900/80 hover:ring-blue-500/20 sm:p-6">
@@ -379,7 +432,7 @@
                             <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Monitored</span>
                         </div>
                         <h3 class="mt-5 text-lg font-semibold tracking-tight text-slate-100">Account Activity</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-500">Purchases, sales, transfers, dividends, interest and fees.</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-400">Purchases, sales, transfers, dividends, interest and fees.</p>
                     </article>
                 </div>
 
@@ -413,7 +466,7 @@
                             ] as $item)
                                 <div class="rounded-2xl ring-1 ring-inset ring-slate-800/60 bg-slate-950/60 p-4">
                                     <div class="flex items-center gap-2"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-blue-500/10 text-blue-300"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg></span><h3 class="text-sm font-semibold text-white">{{ $item[0] }}</h3></div>
-                                    <p class="mt-2 text-sm leading-6 text-slate-500">{{ $item[1] }}</p>
+                                    <p class="mt-2 text-sm leading-6 text-slate-400">{{ $item[1] }}</p>
                                 </div>
                             @endforeach
                         </div>
@@ -424,7 +477,7 @@
                         <div class="relative rounded-[2rem] ring-1 ring-inset ring-slate-800/70 bg-slate-950 p-5 shadow-2xl sm:p-7">
                             <div class="flex items-center justify-between border-b border-slate-800/70 pb-5">
                                 <div><p class="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400">Advisor Audit</p><h3 class="mt-1 text-lg font-semibold text-white">Independent review</h3></div>
-                                <div class="text-right"><span class="text-3xl font-semibold text-white">78</span><span class="text-sm text-slate-600">/100</span></div>
+                                <div class="text-right"><span class="text-3xl font-semibold text-white">78</span><span class="text-sm text-slate-400">/100</span></div>
                             </div>
                             <div class="mt-5 space-y-3">
                                 @foreach ([
@@ -434,7 +487,7 @@
                                 ] as $finding)
                                     <div class="flex gap-4 rounded-2xl ring-1 ring-inset ring-slate-800/60 bg-white/[0.025] p-4">
                                         <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full {{ $finding[2] === 'red' ? 'bg-red-400' : ($finding[2] === 'amber' ? 'bg-amber-400' : 'bg-blue-400') }}"></span>
-                                        <div><p class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{{ $finding[0] }}</p><p class="mt-1 text-sm font-semibold text-slate-200">{{ $finding[1] }}</p></div>
+                                        <div><p class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{{ $finding[0] }}</p><p class="mt-1 text-sm font-semibold text-slate-200">{{ $finding[1] }}</p></div>
                                     </div>
                                 @endforeach
                             </div>
@@ -448,6 +501,13 @@
             </div>
         </section>
 
+        @php
+            // Sample score shown in the marketing gauge. Rendered server-side so crawlers
+            // and visitors without JavaScript see 84, not 0; JS only animates it.
+            $helmScore = 84;
+            $helmScoreAngle = round(($helmScore / 100) * 180, 1);
+        @endphp
+
         <section id="helm-score" class="relative overflow-hidden bg-slate-950">
             <div class="pointer-events-none absolute inset-0">
                 <div class="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600/10 blur-3xl"></div>
@@ -458,7 +518,7 @@
                     <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">One clear signal</p>
                     <h2 class="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
                         Understand your portfolio health
-                        <span class="text-slate-500">at a glance.</span>
+                        <span class="text-slate-400">at a glance.</span>
                     </h2>
                     <p class="mt-5 max-w-2xl text-base leading-7 text-slate-400">
                         The Helm Score brings the most important dimensions of portfolio health together in one simple view, while still showing you exactly what is driving the result.
@@ -474,7 +534,7 @@
                             <div class="flex items-start justify-between gap-4">
                                 <div>
                                     <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Helm Score™</p>
-                                    <p class="mt-1 text-sm text-slate-500">Overall portfolio health</p>
+                                    <p class="mt-1 text-sm text-slate-400">Overall portfolio health</p>
                                 </div>
                                 <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-500/20">
                                     <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
@@ -484,7 +544,7 @@
 
                             <div class="flex flex-1 items-center justify-center py-6 sm:py-8">
                                 <div style="width:100%; max-width:420px; margin:0 auto;">
-                                    <svg viewBox="0 0 420 260" style="display:block; width:100%; height:auto;" role="img" aria-label="Animated Helm Score gauge">
+                                    <svg viewBox="0 0 420 260" style="display:block; width:100%; height:auto;" role="img" aria-label="Helm Score gauge showing {{ $helmScore }} out of 100">
                                         <defs>
                                             <linearGradient id="helmGaugeGradientMain" x1="0" y1="0" x2="1" y2="0">
                                                 <stop offset="0%" stop-color="#60a5fa" />
@@ -507,26 +567,26 @@
                                               stroke="url(#helmGaugeGradientMain)"
                                               stroke-width="30"
                                               stroke-linecap="round"
-                                              stroke-dasharray="0 100" />
+                                              stroke-dasharray="{{ $helmScore }} 100" />
 
-                                        <g data-helm-score-needle transform="rotate(0 210 205)">
+                                        <g data-helm-score-needle transform="rotate({{ $helmScoreAngle }} 210 205)">
                                             <line x1="210" y1="205" x2="72" y2="205" stroke="#f8fafc" stroke-width="6" stroke-linecap="round" />
                                         </g>
 
                                         <circle cx="210" cy="205" r="20" fill="#0f172a" stroke="#334155" stroke-width="6" />
                                         <circle cx="210" cy="205" r="8" fill="#cbd5e1" />
 
-                                        <text x="42" y="244" fill="#64748b" font-size="12" font-weight="700">0</text>
-                                        <text x="201" y="31" fill="#64748b" font-size="12" font-weight="700">50</text>
-                                        <text x="354" y="244" fill="#64748b" font-size="12" font-weight="700">100</text>
+                                        <text x="42" y="244" fill="#94a3b8" font-size="12" font-weight="700">0</text>
+                                        <text x="201" y="31" fill="#94a3b8" font-size="12" font-weight="700">50</text>
+                                        <text x="354" y="244" fill="#94a3b8" font-size="12" font-weight="700">100</text>
                                     </svg>
 
                                     <div class="-mt-8 text-center sm:-mt-10">
                                         <div class="flex items-baseline justify-center">
-                                            <span data-helm-score data-score="84" class="text-6xl font-semibold tracking-tight text-white sm:text-7xl">0</span>
-                                            <span class="ml-1 text-sm text-slate-600">/100</span>
+                                            <span data-helm-score data-score="{{ $helmScore }}" class="text-6xl font-semibold tracking-tight text-white sm:text-7xl">{{ $helmScore }}</span>
+                                            <span class="ml-1 text-sm text-slate-400">/100</span>
                                         </div>
-                                        <p class="mt-2 text-sm text-slate-500">Your portfolio's current oversight score</p>
+                                        <p class="mt-2 text-sm text-slate-400">Your portfolio's current oversight score</p>
                                     </div>
                                 </div>
                             </div>
@@ -537,7 +597,7 @@
                     <div class="rounded-3xl bg-slate-900/50 p-6 shadow-xl shadow-black/10 ring-1 ring-inset ring-slate-800/60 sm:p-8">
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">What goes into it</p>
+                                <p class="text-xs font-semibold uppercase tracking-widest text-slate-400">What goes into it</p>
                                 <h3 class="mt-2 text-2xl font-semibold text-white sm:text-3xl">Six dimensions. One clear picture.</h3>
                             </div>
                             <span class="hidden rounded-xl bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-300 sm:inline-flex">84 / 100</span>
@@ -722,7 +782,7 @@
                         >
                             <span
                                 data-tour-step-number
-                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-slate-500 ring-1 ring-inset ring-slate-700 transition sm:h-9 sm:w-9"
+                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-slate-400 ring-1 ring-inset ring-slate-700 transition sm:h-9 sm:w-9"
                             >
                                 {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}
                             </span>
@@ -783,7 +843,7 @@
                                                             </div>
                                                             <div>
                                                                 <p class="text-sm font-semibold text-slate-100">{{ $feature['title'] }}</p>
-                                                                <p class="mt-0.5 text-sm leading-6 text-slate-500">{{ $feature['text'] }}</p>
+                                                                <p class="mt-0.5 text-sm leading-6 text-slate-400">{{ $feature['text'] }}</p>
                                                             </div>
                                                         </div>
                                                     @endforeach
@@ -810,16 +870,29 @@
                                                             <span class="h-2.5 w-2.5 rounded-full bg-slate-700"></span>
                                                             <span class="h-2.5 w-2.5 rounded-full bg-slate-700"></span>
                                                         </div>
-                                                        <span class="text-[9px] font-semibold uppercase tracking-[0.32em] text-slate-600">Helmio</span>
+                                                        <span class="text-[9px] font-semibold uppercase tracking-[0.32em] text-slate-400">Helmio</span>
                                                     </div>
                                                     <div class="bg-slate-950">
-                                                        <img
-                                                            src="{{ asset($item['image']) }}"
-                                                            alt="{{ $item['alt'] }}"
-                                                            loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
-                                                            decoding="async"
-                                                            class="block max-h-[610px] w-full object-contain object-top"
-                                                        >
+                                                        @php
+                                                            $imageBase = preg_replace('/\.png$/', '', $item['image']);
+                                                        @endphp
+                                                        {{-- Screenshots are resized to 1400x937 and also served as WebP (800w/1400w). --}}
+                                                        <picture>
+                                                            <source
+                                                                type="image/webp"
+                                                                srcset="{{ asset($imageBase.'-800.webp') }} 800w, {{ asset($imageBase.'-1400.webp') }} 1400w"
+                                                                sizes="(min-width: 1024px) 45vw, 90vw"
+                                                            >
+                                                            <img
+                                                                src="{{ asset($item['image']) }}"
+                                                                alt="{{ $item['alt'] }}"
+                                                                width="1400"
+                                                                height="937"
+                                                                loading="lazy"
+                                                                decoding="async"
+                                                                class="block h-auto max-h-[610px] w-full object-contain object-top"
+                                                            >
+                                                        </picture>
                                                     </div>
                                                 </div>
                                             </div>
@@ -891,8 +964,8 @@
                     </div>
                 </div>
 
-                <div class="mx-auto mt-7 flex max-w-3xl items-center justify-center gap-2 text-center text-xs leading-5 text-slate-600">
-                    <svg class="h-4 w-4 shrink-0 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <div class="mx-auto mt-7 flex max-w-3xl items-center justify-center gap-2 text-center text-xs leading-5 text-slate-400">
+                    <svg class="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 5 6v5c0 4.8 2.8 8.1 7 10 4.2-1.9 7-5.2 7-10V6l-7-3Z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="m9.5 12 1.7 1.7 3.6-3.9" />
                     </svg>
@@ -941,7 +1014,7 @@
                             number.classList.toggle('text-white', active);
                             number.classList.toggle('ring-blue-400/40', active);
                             number.classList.toggle('bg-slate-900', !active);
-                            number.classList.toggle('text-slate-500', !active);
+                            number.classList.toggle('text-slate-400', !active);
                             number.classList.toggle('ring-slate-700', !active);
                         }
 
@@ -1015,7 +1088,7 @@
             <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-28">
                 <div class="mx-auto max-w-3xl text-center">
                     <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">How it works</p>
-                    <h2 class="mt-4 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-5xl">Connect once. <span class="text-slate-500">Stay informed continuously.</span></h2>
+                    <h2 class="mt-4 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-5xl">Connect once. <span class="text-slate-400">Stay informed continuously.</span></h2>
                     <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-400">Helmio turns account data into ongoing oversight without taking control of your investments.</p>
                 </div>
 
@@ -1030,7 +1103,7 @@
                         <article class="relative rounded-3xl ring-1 ring-inset ring-slate-800/60 bg-slate-950 p-5 sm:p-6">
                             <span class="relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/10 text-sm font-bold text-blue-300 shadow-lg shadow-blue-950/30">{{ $step[0] }}</span>
                             <h3 class="mt-5 text-lg font-semibold text-white">{{ $step[1] }}</h3>
-                            <p class="mt-2 text-sm leading-6 text-slate-500">{{ $step[2] }}</p>
+                            <p class="mt-2 text-sm leading-6 text-slate-400">{{ $step[2] }}</p>
                         </article>
                     @endforeach
                 </div>
@@ -1085,8 +1158,11 @@
                 <div class="flex items-center gap-3">
 
                     <img
-                        src="{{ asset('icons/icon-192.png') }}"
+                        src="{{ asset('icons/logo-96.png') }}"
                         alt="Helmio"
+                        width="96"
+                        height="96"
+                        loading="lazy"
                         class="h-9 w-9 rounded-xl"
                     >
 
@@ -1097,7 +1173,7 @@
 
                         <p
                             class="text-[10px] uppercase
-                                   tracking-[0.2em] text-slate-600"
+                                   tracking-[0.2em] text-slate-400"
                         >
                             Investment oversight
                         </p>
@@ -1169,6 +1245,13 @@
                             Pricing
                         </a>
                     @endguest
+
+                    <a
+                        href="{{ route('marketing.security') }}"
+                        class="text-slate-400 transition hover:text-white"
+                    >
+                        Security
+                    </a>
                 </div>
 
             </div>
@@ -1185,8 +1268,11 @@
                     <div class="flex items-center gap-3">
 
                         <img
-                            src="{{ asset('icons/icon-192.png') }}"
+                            src="{{ asset('icons/logo-96.png') }}"
                             alt="Helmio"
+                            width="96"
+                            height="96"
+                            loading="lazy"
                             class="h-10 w-10 rounded-xl"
                         >
 
@@ -1197,7 +1283,7 @@
 
                             <p
                                 class="text-xs uppercase
-                                       tracking-widest text-slate-500"
+                                       tracking-widest text-slate-400"
                             >
                                 Investment oversight
                             </p>
@@ -1207,7 +1293,7 @@
 
                     <p
                         class="mt-5 max-w-sm
-                               text-sm leading-7 text-slate-500"
+                               text-sm leading-7 text-slate-400"
                     >
                         Independent investment oversight designed
                         to help investors understand how their
@@ -1225,7 +1311,7 @@
 
                         <a
                             href="#what-helmio-watches"
-                            class="block text-slate-500
+                            class="block text-slate-400
                                    transition hover:text-white"
                         >
                             What We Monitor
@@ -1233,7 +1319,7 @@
 
                         <a
                             href="#advisor-oversight"
-                            class="block text-slate-500
+                            class="block text-slate-400
                                    transition hover:text-white"
                         >
                             Advisor Oversight
@@ -1241,7 +1327,7 @@
 
                         <a
                             href="#helm-score"
-                            class="block text-slate-500
+                            class="block text-slate-400
                                    transition hover:text-white"
                         >
                             Helm Score
@@ -1249,7 +1335,7 @@
 
                         <a
                             href="#product-tour"
-                            class="block text-slate-500
+                            class="block text-slate-400
                                    transition hover:text-white"
                         >
                             Product Tour
@@ -1257,7 +1343,7 @@
 
                         <a
                             href="#how-it-works"
-                            class="block text-slate-500
+                            class="block text-slate-400
                                    transition hover:text-white"
                         >
                             How It Works
@@ -1277,7 +1363,7 @@
                         @guest
                             <a
                                 href="{{ route('register') }}"
-                                class="block text-slate-500
+                                class="block text-slate-400
                                        transition hover:text-white"
                             >
                                 Start Free Trial
@@ -1285,7 +1371,7 @@
 
                             <a
                                 href="{{ route('login') }}"
-                                class="block text-slate-500
+                                class="block text-slate-400
                                        transition hover:text-white"
                             >
                                 Log In
@@ -1293,7 +1379,7 @@
 
                             <a
                                 href="{{ route('billing.pricing') }}"
-                                class="block text-slate-500
+                                class="block text-slate-400
                                        transition hover:text-white"
                             >
                                 Pricing
@@ -1301,7 +1387,7 @@
                         @else
                             <a
                                 href="{{ route('dashboard') }}"
-                                class="block text-slate-500
+                                class="block text-slate-400
                                        transition hover:text-white"
                             >
                                 Dashboard
@@ -1309,7 +1395,7 @@
 
                             <a
                                 href="{{ route('billing.index') }}"
-                                class="block text-slate-500
+                                class="block text-slate-400
                                        transition hover:text-white"
                             >
                                 Billing
@@ -1329,7 +1415,7 @@
 
                         <a
                             href="{{ route('contact') }}"
-                            class="block text-slate-500
+                            class="block text-slate-400
                                    transition hover:text-white"
                         >
                             Contact
@@ -1337,7 +1423,7 @@
 
                         <a
                             href="{{ route('privacy') }}"
-                            class="block text-slate-500
+                            class="block text-slate-400
                                    transition hover:text-white"
                         >
                             Privacy Policy
@@ -1345,10 +1431,18 @@
 
                         <a
                             href="{{ route('terms') }}"
-                            class="block text-slate-500
+                            class="block text-slate-400
                                    transition hover:text-white"
                         >
                             Terms of Service
+                        </a>
+
+                        <a
+                            href="{{ route('marketing.security') }}"
+                            class="block text-slate-400
+                                   transition hover:text-white"
+                        >
+                            Security
                         </a>
 
                     </div>
@@ -1360,7 +1454,7 @@
             <div
                 class="mt-8 border-t border-slate-800
                        pt-6 text-xs leading-5
-                       text-slate-600
+                       text-slate-400
                        sm:mt-10 sm:flex
                        sm:items-start sm:justify-between
                        sm:gap-8 sm:pt-7"
@@ -1540,10 +1634,15 @@
             requestAnimationFrame(update);
         }
 
-        renderDial(0);
-
         const scoreSection = document.querySelector('#helm-score');
-        if ('IntersectionObserver' in window && scoreSection) {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if ('IntersectionObserver' in window && scoreSection && ! reduceMotion) {
+            // The server already rendered the final score. Reset to 0 only when the
+            // animation will actually run once the section scrolls into view.
+            scoreElement.textContent = '0';
+            renderDial(0);
+
             const observer = new IntersectionObserver((entries) => {
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Your investment return is only part of the story. | Helmio</title>
     <meta name="description" content="Taxes can materially affect what you actually keep. Helmio reviews gains, holding periods, dividends, and tax-related signals.">
+    <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 text-white antialiased">

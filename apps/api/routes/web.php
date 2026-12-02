@@ -34,6 +34,7 @@ use App\Http\Controllers\TradingDisciplineAnalyticsController;
 use App\Http\Controllers\Webhooks\SnapTradeWebhookController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Http\Controllers\OnboardingController;
+use App\Services\Billing\BillingPlanService;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MarketingPageController;
 use App\Http\Controllers\Analytics\WhatIfController;
@@ -135,8 +136,20 @@ Route::post(
     [StripeWebhookController::class, 'handleWebhook'],
 )->name('cashier.webhook');
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', function (BillingPlanService $plans) {
+    // Same sources as /pricing, so the homepage never drifts from it. A billing
+    // settings lookup problem must never take the homepage down.
+    try {
+        $monthlyAmount = $plans->amount('monthly');
+    } catch (\Throwable $e) {
+        report($e);
+        $monthlyAmount = null;
+    }
+
+    return view('welcome', [
+        'trialDays' => (int) config('services.stripe.trial_days', 14),
+        'monthlyAmount' => $monthlyAmount,
+    ]);
 });
 
 /*

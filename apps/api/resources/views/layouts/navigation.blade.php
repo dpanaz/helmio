@@ -225,7 +225,7 @@
                 class="flex min-w-0 items-center gap-3"
             >
                 <img
-                    src="{{ asset('icons/icon-192.png') }}"
+                    src="{{ asset('icons/logo-96.png') }}"
                     alt="Helmio"
                     class="h-10 w-10 shrink-0 rounded-xl shadow-lg shadow-blue-950/30"
                 >
@@ -463,7 +463,7 @@
                 class="flex min-w-0 items-center gap-3 overflow-hidden"
             >
                 <img
-                    src="{{ asset('icons/icon-192.png') }}"
+                    src="{{ asset('icons/logo-96.png') }}"
                     alt="Helmio"
                     class="h-10 w-10 rounded-xl"
                 >
