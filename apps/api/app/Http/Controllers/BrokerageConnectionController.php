@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\BrokerageConnection;
+use App\Models\User;
 use App\Services\Analytics\Pipeline\PortfolioAnalyticsDispatcher;
+use App\Services\Analytics\ProductAnalytics;
 use App\Services\Brokerage\BrokerageProviderManager;
 use App\Services\Brokerage\BrokerageSyncService;
 use App\Services\Marketing\MarketingConversionService;
@@ -29,10 +31,9 @@ class BrokerageConnectionController extends Controller
             ->with([
                 'investmentAccounts.institution',
 
-                'syncRuns' => fn ($query) =>
-                    $query
-                        ->latest('started_at')
-                        ->limit(5),
+                'syncRuns' => fn ($query) => $query
+                    ->latest('started_at')
+                    ->limit(5),
             ])
             ->orderByDesc(
                 'created_at',
@@ -42,8 +43,7 @@ class BrokerageConnectionController extends Controller
         return view(
             'brokerage-connections.index',
             [
-                'connections' =>
-                    $connections,
+                'connections' => $connections,
             ],
         );
     }
@@ -62,15 +62,13 @@ class BrokerageConnectionController extends Controller
         return view(
             'brokerage-connections.create',
             [
-                'providers' =>
-                    $this->availableProviders(
-                        $manager,
-                    ),
+                'providers' => $this->availableProviders(
+                    $manager,
+                ),
 
-                'isOnboarding' =>
-                    $this->isOnboarding(
-                        $request,
-                    ),
+                'isOnboarding' => $this->isOnboarding(
+                    $request,
+                ),
             ],
         );
     }
@@ -162,29 +160,23 @@ class BrokerageConnectionController extends Controller
 
         $connection = BrokerageConnection::query()
             ->create([
-                'user_id' =>
-                    $request->user()->id,
+                'user_id' => $request->user()->id,
 
-                'provider' =>
-                    $providerName,
+                'provider' => $providerName,
 
-                'brokerage_name' =>
-                    $validated['brokerage_name']
+                'brokerage_name' => $validated['brokerage_name']
                     ?: (
                         $providerName === 'snaptrade'
                             ? 'Brokerage connection'
                             : 'Helmio Test Brokerage'
                     ),
 
-                'brokerage_slug' =>
-                    $validated['brokerage_slug']
+                'brokerage_slug' => $validated['brokerage_slug']
                     ?? null,
 
-                'status' =>
-                    BrokerageConnection::STATUS_PENDING,
+                'status' => BrokerageConnection::STATUS_PENDING,
 
-                'read_only' =>
-                    true,
+                'read_only' => true,
 
                 'capabilities' => [
                     'accounts',
@@ -193,28 +185,29 @@ class BrokerageConnectionController extends Controller
                 ],
 
                 'metadata' => [
-                    'created_from' =>
-                        $this->isOnboarding($request)
+                    'created_from' => $this->isOnboarding($request)
                             ? 'onboarding'
                             : 'connection_flow',
 
-                    'onboarding' =>
-                        $this->isOnboarding(
-                            $request,
-                        ),
+                    'onboarding' => $this->isOnboarding(
+                        $request,
+                    ),
 
-                    'remote_connections_before' =>
-                        $existingRemoteIds,
+                    'remote_connections_before' => $existingRemoteIds,
                 ],
             ]);
+
+        app(ProductAnalytics::class)->capture('connect_started', [
+            'provider' => $providerName,
+            'institution' => (string) $connection->brokerage_name,
+        ], $request->user());
 
         if ($providerName === 'fake') {
             return redirect()->to(
                 $provider->createConnectionUrl(
                     user: $request->user(),
 
-                    redirectUrl:
-                        $this->isOnboarding($request)
+                    redirectUrl: $this->isOnboarding($request)
                             ? route(
                                 'onboarding.accounts',
                             )
@@ -235,8 +228,7 @@ class BrokerageConnectionController extends Controller
                 $connection,
             ),
 
-            brokerageSlug:
-                $validated['brokerage_slug']
+            brokerageSlug: $validated['brokerage_slug']
                 ?? null,
         );
 
@@ -299,50 +291,40 @@ class BrokerageConnectionController extends Controller
             logger()->info(
                 'SnapTrade callback connection comparison',
                 [
-                    'user_id' =>
-                        $request->user()->id,
+                    'user_id' => $request->user()->id,
 
-                    'pending_connection_id' =>
-                        $brokerageConnection->id,
+                    'pending_connection_id' => $brokerageConnection->id,
 
-                    'known_remote_ids' =>
-                        $knownIds
-                            ->values()
-                            ->all(),
+                    'known_remote_ids' => $knownIds
+                        ->values()
+                        ->all(),
 
-                    'returned_connections' =>
-                        $remoteConnections
-                            ->map(
-                                fn (
-                                    BrokerageConnection $candidate,
-                                ): array => [
-                                    'local_id' =>
-                                        $candidate->id,
+                    'returned_connections' => $remoteConnections
+                        ->map(
+                            fn (
+                                BrokerageConnection $candidate,
+                            ): array => [
+                                'local_id' => $candidate->id,
 
-                                    'provider_connection_id' =>
-                                        $candidate
-                                            ->provider_connection_id,
+                                'provider_connection_id' => $candidate
+                                    ->provider_connection_id,
 
-                                    'status' =>
-                                        $candidate->status,
+                                'status' => $candidate->status,
 
-                                    'brokerage_name' =>
-                                        $candidate
-                                            ->brokerage_name,
+                                'brokerage_name' => $candidate
+                                    ->brokerage_name,
 
-                                    'connected_at' =>
-                                        $candidate
-                                            ->connected_at
-                                            ?->toIso8601String(),
+                                'connected_at' => $candidate
+                                    ->connected_at
+                                    ?->toIso8601String(),
 
-                                    'updated_at' =>
-                                        $candidate
-                                            ->updated_at
-                                            ?->toIso8601String(),
-                                ],
-                            )
-                            ->values()
-                            ->all(),
+                                'updated_at' => $candidate
+                                    ->updated_at
+                                    ?->toIso8601String(),
+                            ],
+                        )
+                        ->values()
+                        ->all(),
                 ],
             );
 
@@ -355,11 +337,10 @@ class BrokerageConnectionController extends Controller
                 ->filter(
                     fn (
                         BrokerageConnection $candidate,
-                    ): bool =>
-                        filled(
-                            $candidate
-                                ->provider_connection_id,
-                        )
+                    ): bool => filled(
+                        $candidate
+                            ->provider_connection_id,
+                    )
                         && ! $knownIds->contains(
                             $candidate
                                 ->provider_connection_id,
@@ -368,10 +349,9 @@ class BrokerageConnectionController extends Controller
                 ->sortByDesc(
                     fn (
                         BrokerageConnection $candidate,
-                    ) =>
-                        $this->connectionSortTimestamp(
-                            $candidate,
-                        ),
+                    ) => $this->connectionSortTimestamp(
+                        $candidate,
+                    ),
                 )
                 ->first();
 
@@ -388,11 +368,10 @@ class BrokerageConnectionController extends Controller
                     ->filter(
                         fn (
                             BrokerageConnection $candidate,
-                        ): bool =>
-                            filled(
-                                $candidate
-                                    ->provider_connection_id,
-                            )
+                        ): bool => filled(
+                            $candidate
+                                ->provider_connection_id,
+                        )
                             && ! in_array(
                                 $candidate->status,
                                 [
@@ -405,10 +384,9 @@ class BrokerageConnectionController extends Controller
                     ->sortByDesc(
                         fn (
                             BrokerageConnection $candidate,
-                        ) =>
-                            $this->connectionSortTimestamp(
-                                $candidate,
-                            ),
+                        ) => $this->connectionSortTimestamp(
+                            $candidate,
+                        ),
                     )
                     ->first();
             }
@@ -425,64 +403,55 @@ class BrokerageConnectionController extends Controller
                     ->filter(
                         fn (
                             BrokerageConnection $candidate,
-                        ): bool =>
-                            filled(
-                                $candidate
-                                    ->provider_connection_id,
-                            ),
+                        ): bool => filled(
+                            $candidate
+                                ->provider_connection_id,
+                        ),
                     )
                     ->sortByDesc(
                         fn (
                             BrokerageConnection $candidate,
-                        ) =>
-                            $this->connectionSortTimestamp(
-                                $candidate,
-                            ),
+                        ) => $this->connectionSortTimestamp(
+                            $candidate,
+                        ),
                     )
                     ->first();
             }
 
             if ($remote === null) {
                 $brokerageConnection->update([
-                    'status' =>
-                        BrokerageConnection::STATUS_ERROR,
+                    'status' => BrokerageConnection::STATUS_ERROR,
 
-                    'last_error' =>
-                        'SnapTrade returned from the connection portal, but no usable brokerage authorization was available.',
+                    'last_error' => 'SnapTrade returned from the connection portal, but no usable brokerage authorization was available.',
                 ]);
 
                 return $this->redirectAfterFailure(
                     $request,
                     'Your brokerage authorization completed, but Helmio could not retrieve the connected account yet. Please try again.',
+                    'missing_authorization',
+                    $brokerageConnection,
                 );
             }
 
             $brokerageConnection->update([
-                'provider_connection_id' =>
-                    $remote
-                        ->provider_connection_id,
+                'provider_connection_id' => $remote
+                    ->provider_connection_id,
 
-                'brokerage_name' =>
-                    $remote->brokerage_name
+                'brokerage_name' => $remote->brokerage_name
                     ?: $brokerageConnection
                         ->brokerage_name,
 
-                'brokerage_slug' =>
-                    $remote->brokerage_slug,
+                'brokerage_slug' => $remote->brokerage_slug,
 
-                'status' =>
-                    $remote->status
+                'status' => $remote->status
                     ?: BrokerageConnection::STATUS_ACTIVE,
 
-                'connected_at' =>
-                    $remote->connected_at
+                'connected_at' => $remote->connected_at
                     ?: now(),
 
-                'last_error' =>
-                    null,
+                'last_error' => null,
 
-                'capabilities' =>
-                    $remote->capabilities
+                'capabilities' => $remote->capabilities
                     ?: $brokerageConnection
                         ->capabilities,
 
@@ -491,15 +460,12 @@ class BrokerageConnectionController extends Controller
                         ->metadata
                         ?? [],
                     [
-                        'snaptrade_connection' =>
-                            $remote->metadata,
+                        'snaptrade_connection' => $remote->metadata,
 
-                        'callback_completed_at' =>
-                            now()->toIso8601String(),
+                        'callback_completed_at' => now()->toIso8601String(),
 
-                        'matched_provider_connection_id' =>
-                            $remote
-                                ->provider_connection_id,
+                        'matched_provider_connection_id' => $remote
+                            ->provider_connection_id,
                     ],
                 ),
             ]);
@@ -530,6 +496,8 @@ class BrokerageConnectionController extends Controller
                 return $this->redirectAfterFailure(
                     $request,
                     'This brokerage connection needs to be reauthorized before Helmio can sync it.',
+                    'reauthorization',
+                    $brokerageConnection,
                 );
             }
 
@@ -543,20 +511,15 @@ class BrokerageConnectionController extends Controller
                 type: 'AccountConnected',
                 user: $request->user(),
                 metadata: [
-                    'brokerage_connection_id' =>
-                        $brokerageConnection->id,
+                    'brokerage_connection_id' => $brokerageConnection->id,
 
-                    'provider' =>
-                        $brokerageConnection->provider,
+                    'provider' => $brokerageConnection->provider,
 
-                    'accounts_imported' =>
-                        (int) ($stats['accounts'] ?? 0),
+                    'accounts_imported' => (int) ($stats['accounts'] ?? 0),
 
-                    'holdings_imported' =>
-                        (int) ($stats['positions'] ?? 0),
+                    'holdings_imported' => (int) ($stats['positions'] ?? 0),
 
-                    'transactions_imported' =>
-                        (int) ($stats['transactions'] ?? 0),
+                    'transactions_imported' => (int) ($stats['transactions'] ?? 0),
                 ],
             );
 
@@ -566,6 +529,8 @@ class BrokerageConnectionController extends Controller
                 $stats['positions'],
                 $stats['transactions'],
             );
+
+            $this->trackConnection('connect_success', $brokerageConnection, $request->user());
 
             return $this->redirectAfterSuccess(
                 $request,
@@ -577,17 +542,17 @@ class BrokerageConnectionController extends Controller
             );
 
             $brokerageConnection->update([
-                'status' =>
-                    BrokerageConnection::STATUS_ERROR,
+                'status' => BrokerageConnection::STATUS_ERROR,
 
-                'last_error' =>
-                    $exception->getMessage(),
+                'last_error' => $exception->getMessage(),
             ]);
 
             return $this->redirectAfterFailure(
                 $request,
                 'The connection returned, but synchronization failed: '
                 .$exception->getMessage(),
+                'sync_failed',
+                $brokerageConnection,
             );
         }
     }
@@ -625,18 +590,14 @@ class BrokerageConnectionController extends Controller
         }
 
         $brokerageConnection->update([
-            'provider_connection_id' =>
-                'fake-connection-'
+            'provider_connection_id' => 'fake-connection-'
                 .$brokerageConnection->id,
 
-            'status' =>
-                BrokerageConnection::STATUS_ACTIVE,
+            'status' => BrokerageConnection::STATUS_ACTIVE,
 
-            'connected_at' =>
-                now(),
+            'connected_at' => now(),
 
-            'last_error' =>
-                null,
+            'last_error' => null,
         ]);
 
         return $this->runSync(
@@ -759,6 +720,8 @@ class BrokerageConnectionController extends Controller
                 return $this->redirectAfterFailure(
                     $request,
                     'This brokerage connection needs to be reauthorized before Helmio can sync it.',
+                    $trigger === 'connection' ? 'reauthorization' : null,
+                    $connection,
                 );
             }
 
@@ -775,6 +738,10 @@ class BrokerageConnectionController extends Controller
                 $stats['transactions'],
             );
 
+            if ($trigger === 'connection') {
+                $this->trackConnection('connect_success', $connection, $request->user());
+            }
+
             return $this->redirectAfterSuccess(
                 $request,
                 $message,
@@ -788,6 +755,8 @@ class BrokerageConnectionController extends Controller
                 $request,
                 'Synchronization failed: '
                 .$exception->getMessage(),
+                $trigger === 'connection' ? 'sync_failed' : null,
+                $connection,
             );
         }
     }
@@ -865,8 +834,7 @@ class BrokerageConnectionController extends Controller
             $providers = $providers->reject(
                 fn (
                     string $provider,
-                ): bool =>
-                    $provider === 'fake',
+                ): bool => $provider === 'fake',
             );
         }
 
@@ -887,7 +855,15 @@ class BrokerageConnectionController extends Controller
     private function redirectAfterFailure(
         Request $request,
         string $message,
+        ?string $errorCode = null,
+        ?BrokerageConnection $connection = null,
     ): RedirectResponse {
+        if ($errorCode !== null && $connection !== null) {
+            $this->trackConnection('connect_failed', $connection, $request->user(), [
+                'error_code' => $errorCode,
+            ]);
+        }
+
         if ($this->isOnboarding($request)) {
             return redirect()
                 ->route(
@@ -907,6 +883,21 @@ class BrokerageConnectionController extends Controller
                 'error',
                 $message,
             );
+    }
+
+    /**
+     * @param  array<string, scalar>  $extra
+     */
+    private function trackConnection(
+        string $event,
+        BrokerageConnection $connection,
+        ?User $user,
+        array $extra = [],
+    ): void {
+        app(ProductAnalytics::class)->capture($event, array_merge([
+            'provider' => (string) $connection->provider,
+            'institution' => (string) $connection->brokerage_name,
+        ], $extra), $user);
     }
 
     private function isOnboarding(

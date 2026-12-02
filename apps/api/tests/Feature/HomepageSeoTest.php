@@ -48,7 +48,7 @@ class HomepageSeoTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('14-day free trial. Then $14.95/month. Cancel anytime.', false)
+            ->assertSee('14-day free trial. Then $14.95/month. Add a card at checkout, after you connect an account. Nothing is charged until the trial ends, and you can cancel any time.', false)
             ->assertSee(route('billing.pricing'), false)
             ->assertSee(route('marketing.security'), false);
     }

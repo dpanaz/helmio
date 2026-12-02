@@ -4,6 +4,7 @@ Alpine.data('reviewPreparation', reviewPreparation);
 
 import './pwa-install';
 import './push-notifications';
+import './analytics';
 
 window.Alpine = Alpine;
 

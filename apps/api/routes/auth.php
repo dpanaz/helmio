@@ -9,10 +9,11 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
-use Illuminate\Http\Request;
+use App\Services\Analytics\ProductAnalytics;
+use App\Services\Billing\BillingPlanService;
 use App\Services\Support\WelcomeConversationService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-
 
 /*
 |--------------------------------------------------------------------------
@@ -39,7 +40,7 @@ Route::middleware('guest')->group(function () {
 
     Route::get(
         'register',
-        function () {
+        function (Request $request, BillingPlanService $plans) {
             if (! config('app.registration_open')) {
                 return redirect('/')
                     ->with(
@@ -50,14 +51,13 @@ Route::middleware('guest')->group(function () {
 
             return app(
                 RegisteredUserController::class
-            )->create();
+            )->create($request, $plans);
         }
     )->name('register');
 
-
     Route::post(
         'register',
-        function (Request $request, WelcomeConversationService $welcome) {
+        function (Request $request, WelcomeConversationService $welcome, ProductAnalytics $analytics) {
             abort_unless(
                 config('app.registration_open'),
                 403,
@@ -66,10 +66,9 @@ Route::middleware('guest')->group(function () {
 
             return app(
                 RegisteredUserController::class
-            )->store($request, $welcome);
+            )->store($request, $welcome, $analytics);
         }
     );
-
 
     /*
     |--------------------------------------------------------------------------
@@ -85,7 +84,6 @@ Route::middleware('guest')->group(function () {
         ],
     )->name('login');
 
-
     Route::post(
         'login',
         [
@@ -93,7 +91,6 @@ Route::middleware('guest')->group(function () {
             'store',
         ],
     );
-
 
     /*
     |--------------------------------------------------------------------------
@@ -109,7 +106,6 @@ Route::middleware('guest')->group(function () {
         ],
     )->name('password.request');
 
-
     Route::post(
         'forgot-password',
         [
@@ -117,7 +113,6 @@ Route::middleware('guest')->group(function () {
             'store',
         ],
     )->name('password.email');
-
 
     /*
     |--------------------------------------------------------------------------
@@ -133,7 +128,6 @@ Route::middleware('guest')->group(function () {
         ],
     )->name('password.reset');
 
-
     Route::post(
         'reset-password',
         [
@@ -142,7 +136,6 @@ Route::middleware('guest')->group(function () {
         ],
     )->name('password.store');
 });
-
 
 /*
 |--------------------------------------------------------------------------
@@ -163,7 +156,6 @@ Route::middleware('auth')->group(function () {
         EmailVerificationPromptController::class,
     )->name('verification.notice');
 
-
     Route::get(
         'verify-email/{id}/{hash}',
         VerifyEmailController::class,
@@ -174,7 +166,6 @@ Route::middleware('auth')->group(function () {
         ])
         ->name('verification.verify');
 
-
     Route::post(
         'email/verification-notification',
         [
@@ -184,7 +175,6 @@ Route::middleware('auth')->group(function () {
     )
         ->middleware('throttle:6,1')
         ->name('verification.send');
-
 
     /*
     |--------------------------------------------------------------------------
@@ -200,7 +190,6 @@ Route::middleware('auth')->group(function () {
         ],
     )->name('password.confirm');
 
-
     Route::post(
         'confirm-password',
         [
@@ -208,7 +197,6 @@ Route::middleware('auth')->group(function () {
             'store',
         ],
     );
-
 
     /*
     |--------------------------------------------------------------------------
@@ -223,7 +211,6 @@ Route::middleware('auth')->group(function () {
             'update',
         ],
     )->name('password.update');
-
 
     /*
     |--------------------------------------------------------------------------

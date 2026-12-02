@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Cashier\Billable;
-use App\Models\PushSubscription;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable([
@@ -27,6 +26,7 @@ use Laravel\Sanctum\HasApiTokens;
     'monthly_audit_time',
     'timezone',
     'last_monthly_audit_sent_at',
+    'signup_attribution',
 ])]
 #[Hidden([
     'password',
@@ -36,9 +36,10 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use Billable;
+
+    use HasApiTokens;
     use HasFactory;
     use Notifiable;
-    use HasApiTokens;
 
     /**
      * Get the attributes that should be cast.
@@ -49,25 +50,19 @@ class User extends Authenticatable
     {
         return [
             'onboarding_completed_at' => 'datetime',
-            'email_verified_at' =>
-                'datetime',
+            'email_verified_at' => 'datetime',
 
-            'password' =>
-                'hashed',
+            'password' => 'hashed',
 
-            'monthly_audit_enabled' =>
-                'boolean',
+            'monthly_audit_enabled' => 'boolean',
 
-            'monthly_audit_day' =>
-                'integer',
+            'monthly_audit_day' => 'integer',
 
-            'last_monthly_audit_sent_at' =>
-                'datetime',
-            'last_login_at' =>
-                'datetime',
-            'staff_suspended_at' =>
-                'datetime',
+            'last_monthly_audit_sent_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'staff_suspended_at' => 'datetime',
             'is_admin' => 'boolean',
+            'signup_attribution' => 'array',
         ];
     }
 
@@ -119,6 +114,7 @@ class User extends Authenticatable
             BrokerageProviderUser::class,
         );
     }
+
     public function pushSubscriptions(): HasMany
     {
         return $this->hasMany(
@@ -154,17 +150,16 @@ class User extends Authenticatable
         return $this->staffRoles()
             ->whereHas(
                 'permissions',
-                fn ($query) =>
-                    $query->where(
-                        'staff_permissions.slug',
-                        $permission,
-                    ),
+                fn ($query) => $query->where(
+                    'staff_permissions.slug',
+                    $permission,
+                ),
             )
             ->exists();
     }
 
     /**
-     * @param array<int, string> $permissions
+     * @param  array<int, string>  $permissions
      */
     public function hasAnyStaffPermission(array $permissions): bool
     {
@@ -173,8 +168,7 @@ class User extends Authenticatable
         }
 
         return collect($permissions)->contains(
-            fn (string $permission): bool =>
-                $this->hasStaffPermission($permission),
+            fn (string $permission): bool => $this->hasStaffPermission($permission),
         );
     }
 

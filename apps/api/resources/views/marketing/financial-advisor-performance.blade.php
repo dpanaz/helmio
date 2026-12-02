@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Is your portfolio performance actually good? | Helmio</title>
     <meta name="description" content="Returns need context. Helmio compares portfolio results with benchmarks while considering risk and performance history.">
+    <link rel="canonical" href="{{ route('marketing.advisor-performance') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Helmio">
+    <meta property="og:title" content="Is your portfolio performance actually good? | Helmio">
+    <meta property="og:description" content="Returns need context. Helmio compares portfolio results with benchmarks while considering risk and performance history.">
+    <meta property="og:url" content="{{ route('marketing.advisor-performance') }}">
+    <meta name="twitter:card" content="summary">
     <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -27,7 +34,7 @@
 <a href="{{ route('dashboard') }}" class="rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold">Dashboard</a>
 @else
 <a href="{{ route('login') }}" class="hidden text-sm font-semibold text-slate-300 sm:inline">Sign In</a>
-<a href="{{ route('register') }}" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-500">Get Started</a>
+<a href="{{ route('register') }}" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-500">Start free trial</a>
 @endauth
 </div>
 </div>

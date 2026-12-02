@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Billing\SubscriptionAccessService;
+use App\Services\Analytics\ProductAnalytics;
 use App\Services\Billing\BillingPlanService;
 use App\Services\Billing\EmbeddedSubscriptionCheckout;
+use App\Services\Billing\SubscriptionAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,14 +21,11 @@ class BillingController extends Controller
         $user = $request->user();
 
         return view('billing.index', [
-            'billingStatus' =>
-                $accessService->status($user),
+            'billingStatus' => $accessService->status($user),
 
-            'subscription' =>
-                $user->subscription('default'),
+            'subscription' => $user->subscription('default'),
 
-            'invoices' =>
-                $user->stripe_id
+            'invoices' => $user->stripe_id
                     ? $user->invoices()
                     : collect(),
         ]);
@@ -69,8 +67,7 @@ class BillingController extends Controller
             ];
 
         return view('billing.pricing', [
-            'billingStatus' =>
-                $billingStatus,
+            'billingStatus' => $billingStatus,
 
             'monthlyPriceId' => $plans->priceId('monthly'),
             'annualPriceId' => $plans->priceId('annual'),
@@ -81,6 +78,10 @@ class BillingController extends Controller
                 'services.stripe.trial_days',
                 14,
             ),
+
+            'selectedPlan' => in_array(session('selected_plan'), ['monthly', 'annual'], true)
+                ? session('selected_plan')
+                : null,
         ]);
     }
 
@@ -90,6 +91,7 @@ class BillingController extends Controller
         BillingPlanService $plans,
         EmbeddedSubscriptionCheckout $checkout,
         OnboardingController $onboarding,
+        ProductAnalytics $analytics,
     ): View|RedirectResponse {
         $validated = $request->validate([
             'billing_period' => [
@@ -128,6 +130,10 @@ class BillingController extends Controller
 
         abort_if(blank(config('services.stripe.key')), 503, 'Payment is temporarily unavailable. Please try again later.');
 
+        $analytics->capture('checkout_started', [
+            'plan' => $validated['billing_period'],
+        ], $user);
+
         return view('billing.checkout', [
             'clientSecret' => $checkout->create($user, $priceId)->asStripeCheckoutSession()->client_secret,
             'stripeKey' => config('services.stripe.key'),
@@ -138,10 +144,9 @@ class BillingController extends Controller
         Request $request,
     ): View {
         return view('billing.success', [
-            'sessionId' =>
-                $request
-                    ->string('session_id')
-                    ->toString(),
+            'sessionId' => $request
+                ->string('session_id')
+                ->toString(),
         ]);
     }
 
@@ -164,17 +169,13 @@ class BillingController extends Controller
             ->downloadInvoice(
                 $invoice,
                 [
-                    'vendor' =>
-                        'Helmio',
+                    'vendor' => 'Helmio',
 
-                    'product' =>
-                        'Helmio Premium',
+                    'product' => 'Helmio Premium',
 
-                    'email' =>
-                        config('mail.from.address'),
+                    'email' => config('mail.from.address'),
 
-                    'url' =>
-                        config('app.url'),
+                    'url' => config('app.url'),
                 ],
             );
     }

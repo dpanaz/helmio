@@ -10,6 +10,7 @@
 @section('canonical', route('marketing.security'))
 
 @section('content')
+    <div data-analytics-page="security" hidden></div>
     <section
         class="relative overflow-hidden border-b border-slate-800/70 bg-slate-950"
         style="background: linear-gradient(135deg, #020617 0%, #071225 52%, #020617 100%);"
@@ -47,7 +48,7 @@
                     @auth
                         <a href="{{ route('dashboard') }}" class="inline-flex min-w-44 items-center justify-center rounded-2xl bg-white/[0.04] px-6 py-3.5 text-base font-semibold text-white ring-1 ring-inset ring-slate-800/70 transition hover:bg-white/[0.08]">Dashboard</a>
                     @else
-                        <a href="{{ route('register') }}" class="inline-flex min-w-44 items-center justify-center rounded-2xl bg-white/[0.04] px-6 py-3.5 text-base font-semibold text-white ring-1 ring-inset ring-slate-800/70 transition hover:bg-white/[0.08]">Start free</a>
+                        <a href="{{ route('register') }}" class="inline-flex min-w-44 items-center justify-center rounded-2xl bg-white/[0.04] px-6 py-3.5 text-base font-semibold text-white ring-1 ring-inset ring-slate-800/70 transition hover:bg-white/[0.08]" data-track="cta_click" data-track-location="security" data-track-label="Start free trial">Start free trial</a>
                     @endauth
                 </div>
 

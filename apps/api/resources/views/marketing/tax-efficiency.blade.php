@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Your investment return is only part of the story. | Helmio</title>
     <meta name="description" content="Taxes can materially affect what you actually keep. Helmio reviews gains, holding periods, dividends, and tax-related signals.">
+    <link rel="canonical" href="{{ route('marketing.tax-efficiency') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Helmio">
+    <meta property="og:title" content="Your investment return is only part of the story. | Helmio">
+    <meta property="og:description" content="Taxes can materially affect what you actually keep. Helmio reviews gains, holding periods, dividends, and tax-related signals.">
+    <meta property="og:url" content="{{ route('marketing.tax-efficiency') }}">
+    <meta name="twitter:card" content="summary">
     <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -27,7 +34,7 @@
 <a href="{{ route('dashboard') }}" class="rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold">Dashboard</a>
 @else
 <a href="{{ route('login') }}" class="hidden text-sm font-semibold text-slate-300 sm:inline">Sign In</a>
-<a href="{{ route('register') }}" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-500">Get Started</a>
+<a href="{{ route('register') }}" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-500">Start free trial</a>
 @endauth
 </div>
 </div>

@@ -26,14 +26,28 @@
         content="Helmio"
     >
 
+    @php
+        $guestTitle = $title ?? config('app.name', 'Helmio');
+        $guestDescription = $description ?? 'Independent investment oversight for your portfolio.';
+    @endphp
+
     <meta
         name="description"
-        content="Independent investment oversight for your portfolio."
+        content="{{ $guestDescription }}"
     >
 
     <title>
-        {{ config('app.name', 'Helmio') }}
+        {{ $guestTitle }}
     </title>
+
+    <link rel="canonical" href="{{ url()->current() }}">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Helmio">
+    <meta property="og:title" content="{{ $guestTitle }}">
+    <meta property="og:description" content="{{ $guestDescription }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta name="twitter:card" content="summary">
 
     <link
         rel="manifest"
@@ -81,6 +95,8 @@
         'resources/css/app.css',
         'resources/js/app.js',
     ])
+
+    @include('partials.analytics')
 </head>
 
 <body

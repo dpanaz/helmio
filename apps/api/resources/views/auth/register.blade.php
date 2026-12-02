@@ -1,4 +1,8 @@
-<x-guest-layout>
+<x-guest-layout
+    title="Create your Helmio account · 14-day free trial"
+    description="Create your Helmio account. Free for 14 days. You’ll add a card at checkout, after you connect an account. Nothing is charged until the trial ends."
+>
+    <div data-analytics-page="register" data-plan="{{ $selectedPlan ?? '' }}" hidden></div>
     <div
         class="mx-auto grid w-full max-w-7xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-16"
     >
@@ -148,19 +152,37 @@
                         </h2>
 
                         <p
-                            class="mt-3 text-sm leading-6 text-slate-500"
+                            class="mt-3 text-sm leading-6 text-slate-400"
                         >
-                            Create your account and begin building your
-                            independent portfolio oversight profile.
+                            Free for {{ (int) ($trialDays ?? 14) }} days. You’ll add a card at checkout, after you connect an account. Nothing is charged until the trial ends.
                         </p>
+
+                        @if (! empty($selectedPlan))
+                            <p class="mt-3 text-sm font-medium text-blue-300">
+                                {{ $selectedPlan === 'annual' ? 'Annual' : 'Monthly' }} plan
+                                @if (! empty($selectedPlanAmount))
+                                    · ${{ number_format((float) $selectedPlanAmount, 2) }}{{ $selectedPlan === 'annual' ? '/year' : '/month' }}
+                                @endif
+                                . You can change it before checkout.
+                            </p>
+                        @endif
                     </div>
 
                     <form
                         method="POST"
                         action="{{ route('register') }}"
                         class="mt-8 space-y-5"
+                        data-register-form
                     >
                         @csrf
+
+                        @if (! empty($selectedPlan))
+                            <input type="hidden" name="plan" value="{{ $selectedPlan }}">
+                        @endif
+
+                        @if ($errors->any())
+                            <div data-register-error="{{ array_key_first($errors->messages()) }}" hidden></div>
+                        @endif
 
                         {{-- Name --}}
                         <div>
@@ -285,7 +307,8 @@
                                 >
                                     Helmio uses read-only access for connected
                                     brokerage accounts. Helmio cannot place
-                                    trades or move your money.
+                                    trades or move your money. This is not
+                                    investment, tax, legal, or accounting advice.
                                 </p>
                             </div>
                         </div>
