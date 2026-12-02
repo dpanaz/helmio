@@ -131,6 +131,8 @@
 
             <nav class="hidden items-center gap-7 lg:flex">
                 <a href="#why-helmio" class="text-sm font-medium text-slate-400 transition hover:text-white">Why Helmio</a>
+                <a href="{{ route('billing.pricing') }}" class="text-sm font-medium text-slate-400 transition hover:text-white">Pricing</a>
+                <a href="{{ route('marketing.security') }}" class="text-sm font-medium text-slate-400 transition hover:text-white">Security</a>
                 <a href="#what-helmio-watches" class="text-sm font-medium text-slate-400 transition hover:text-white">What we monitor</a>
                 <a href="#product-tour" class="text-sm font-medium text-slate-400 transition hover:text-white">Product tour</a>
                 <a href="#how-it-works" class="text-sm font-medium text-slate-400 transition hover:text-white">How it works</a>
@@ -1243,6 +1245,13 @@
             >
 
                 <div>
+
+                    <a
+                        href="{{ route('marketing.security') }}"
+                        class="text-slate-400 transition hover:text-white"
+                    >
+                        Security
+                    </a>
                     <div class="flex items-center gap-3">
 
                         <img
@@ -1428,6 +1437,14 @@
             >
                 <p class="shrink-0">
                     © {{ date('Y') }} Helmio.
+                        <a
+                            href="{{ route('marketing.security') }}"
+                            class="block text-slate-400
+                                   transition hover:text-white"
+                        >
+                            Security
+                        </a>
+
                     All rights reserved.
                 </p>
 
