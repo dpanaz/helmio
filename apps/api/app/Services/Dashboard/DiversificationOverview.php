@@ -73,6 +73,7 @@ class DiversificationOverview
             return [
                 'available' => false,
                 'total' => 0,
+                'holding_count' => 0,
                 'mix' => [],
                 'concentrations' => [],
                 'top_sector' => null,
@@ -140,6 +141,9 @@ class DiversificationOverview
         return [
             'available' => true,
             'total' => round($total, 2),
+            'holding_count' => collect($slices)
+                ->filter(fn (array $slice): bool => $slice['label'] !== 'Cash')
+                ->count(),
             'mix' => $mix,
             'concentrations' => $byName,
             'top_sector' => $sectors->first(),
