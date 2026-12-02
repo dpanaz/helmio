@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Are you actually diversified? | Helmio</title>
     <meta name="description" content="Owning several funds or securities does not always mean your portfolio is diversified. Helmio measures concentration and exposure.">
+    <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 text-white antialiased">

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Know what your financial advisor is really costing you. | Helmio</title>
     <meta name="description" content="A quoted advisory fee may be only part of the picture. Helmio brings portfolio costs together in one understandable view.">
+    <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 text-white antialiased">

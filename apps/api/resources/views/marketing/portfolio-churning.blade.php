@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Is there too much trading in your investment account? | Helmio</title>
     <meta name="description" content="Frequent trading can create costs, taxes, and unnecessary activity. Helmio monitors turnover and transaction patterns.">
+    <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 text-white antialiased">

@@ -45,6 +45,8 @@
         href="{{ asset('apple-touch-icon.png') }}"
     >
 
+    <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
+
     @vite([
         'resources/css/app.css',
         'resources/js/app.js',

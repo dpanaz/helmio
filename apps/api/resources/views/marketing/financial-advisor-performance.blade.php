@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Is your portfolio performance actually good? | Helmio</title>
     <meta name="description" content="Returns need context. Helmio compares portfolio results with benchmarks while considering risk and performance history.">
+    <meta name="helmio-auth" content="{{ auth()->check() ? '1' : '0' }}">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 text-white antialiased">
