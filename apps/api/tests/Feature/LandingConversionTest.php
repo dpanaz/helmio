@@ -23,8 +23,9 @@ class LandingConversionTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('I built Helmio after my parents were', false)
-            ->assertSee('ripped off by their advisor.', false)
+            ->assertSee('I built Helmio after I saw', false)
+            ->assertSee('my parents needed a second look.', false)
+            ->assertDontSee('ripped off', false)
             ->assertSee('Sample portfolio', false)
             ->assertSee('— Darrell, founder.', false)
             ->assertSee('Connect read-only through SnapTrade.', false)
@@ -44,8 +45,8 @@ class LandingConversionTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('inside your portfolio.', false)
-            ->assertSee('I built Helmio after I discovered my parents were being ripped off by their financial advisor.', false)
-            ->assertDontSee('I built Helmio after my parents were', false);
+            ->assertSee('I built Helmio after I saw that my parents needed an independent look at their advisor.', false)
+            ->assertDontSee('my parents needed a second look.', false);
     }
 
     public function test_about_page_is_public_and_keeps_placeholders(): void
