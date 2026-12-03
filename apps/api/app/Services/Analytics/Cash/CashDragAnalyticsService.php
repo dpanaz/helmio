@@ -415,11 +415,12 @@ class CashDragAnalyticsService
      */
     private function useReportedCash(User $user, array $allocationResult, $valuations): array
     {
+        $reported = $this->reportedCash->summary($user);
         $latest = $valuations->last();
-        $portfolio = $latest instanceof PortfolioValuation
-            ? (float) $latest->total_value
-            : 0.0;
-        $cash = $this->reportedCash->forUser($user);
+        $portfolio = $reported['portfolio'] > 0
+            ? $reported['portfolio']
+            : ($latest instanceof PortfolioValuation ? (float) $latest->total_value : 0.0);
+        $cash = min($reported['cash'], max($portfolio, 0));
         $percent = $portfolio > 0 ? $cash / $portfolio : 0.0;
 
         $metrics = $allocationResult['metrics'] ?? [];

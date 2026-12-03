@@ -66,6 +66,50 @@ class SymbolsAndCashTest extends TestCase
 
         $this->assertEquals(25000, $result['allocation']['metrics']['current_cash']);
         $this->assertLessThan(0.01, $result['allocation']['metrics']['current_cash_percent']);
+        $this->assertLessThanOrEqual(1, $result['allocation']['metrics']['current_cash_percent']);
+    }
+
+    public function test_current_cash_percent_cannot_exceed_the_portfolio(): void
+    {
+        $user = User::factory()->create();
+        $account = $user->investmentAccounts()->create([
+            'name' => 'Brokerage',
+            'account_type' => 'brokerage',
+            'currency' => 'USD',
+            'cash_value' => 155201941,
+            'current_value' => 6459316.76,
+        ]);
+        $fund = Security::query()->create([
+            'symbol' => 'FXAIX',
+            'name' => 'Fidelity 500 Index',
+            'security_type' => 'cash',
+        ]);
+        Holding::query()->create([
+            'investment_account_id' => $account->id,
+            'security_id' => $fund->id,
+            'quantity' => 100,
+            'market_value' => 155201941,
+            'as_of_date' => now()->toDateString(),
+        ]);
+        PortfolioValuation::query()->create([
+            'user_id' => $user->id,
+            'investment_account_id' => null,
+            'valuation_date' => '2026-12-01',
+            'market_value' => 70000000,
+            'cash_value' => 40530282,
+            'source' => 'generated',
+        ]);
+
+        $result = app(CashDragAnalyticsService::class)->analyze(
+            user: $user,
+            startDate: Carbon::parse('2026-01-01'),
+            endDate: Carbon::parse('2026-12-02'),
+            benchmark: null,
+            targetCashPercent: 0.05,
+        );
+
+        $this->assertSame(0.0, $result['allocation']['metrics']['current_cash']);
+        $this->assertSame(0.0, $result['allocation']['metrics']['current_cash_percent']);
     }
 
     public function test_round_trips_show_the_fund_name_instead_of_a_cusip(): void

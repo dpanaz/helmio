@@ -16,7 +16,24 @@ class SweepCash
             return false;
         }
 
-        return self::looksLikeSweep($security->symbol, $security->name);
+        $symbol = strtoupper(trim((string) $security->symbol));
+        $name = trim((string) $security->name);
+        $text = strtolower($symbol.' '.$name);
+
+        if (
+            str_contains($text, 'money market')
+            || str_contains($text, 'sweep')
+            || str_contains($text, 'cash')
+        ) {
+            return true;
+        }
+
+        // A ticker stored with no fund name, such as SPAXX, is a sweep.
+        // A ticker with a real fund name is an investment, even if an older
+        // sync saved its type as cash.
+        return $symbol !== ''
+            && preg_match('/^[A-Z]{2,6}$/', $symbol)
+            && ($name === '' || strcasecmp($name, $symbol) === 0);
     }
 
     public static function looksLikeSweep(?string $symbol, ?string $name): bool
