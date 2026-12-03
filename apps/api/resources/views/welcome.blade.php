@@ -33,7 +33,7 @@
             ['who-sees', 'Who sees my data?', 'Connected account data is used to provide monitoring and analytics. The privacy policy describes what is collected and how it is used.'],
             ['delete', 'How do I disconnect and delete my data?', 'You can disconnect a brokerage from your account. You can delete your Helmio account from your profile. Imported data from a disconnected brokerage is retained until you delete the account.'],
             ['advisor-told', 'Is my advisor told?', 'No. Helmio does not contact your advisor. Findings and questions stay in your account.'],
-            ['founder', 'Who built Helmio, and why?', 'Darrell built Helmio after he discovered his parents were being ripped off by their financial advisor, so other investors would not have to go through the same thing.'],
+            ['founder', 'Who built Helmio, and why?', 'Darrell built Helmio after he saw that his parents needed an independent look at their financial advisor, so other investors would not have to go through the same thing.'],
         ];
         $structuredData = [
             '@context' => 'https://schema.org',
@@ -175,8 +175,11 @@
                 @auth
                     <a href="{{ route('dashboard') }}" class="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-slate-100 sm:px-5">Dashboard</a>
                 @else
-                    <a href="{{ route('login') }}" class="hidden px-3 py-2 text-sm font-semibold text-slate-300 transition hover:text-white sm:inline-flex">Log in</a>
-                    <a href="{{ route('register') }}" class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 sm:px-5" data-track="cta_click" data-track-location="nav" data-track-label="Start free trial" data-track-variant="{{ $heroVariant }}">Start free trial</a>
+                    <a href="{{ route('login') }}" class="px-2 py-2 text-sm font-semibold text-slate-300 transition hover:text-white sm:px-3">Log in</a>
+                    <a href="{{ route('register') }}" class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 sm:px-5 sm:py-2.5" data-track="cta_click" data-track-location="nav" data-track-label="Start free trial" data-track-variant="{{ $heroVariant }}">
+                        <span class="sm:hidden">Start trial</span>
+                        <span class="hidden sm:inline">Start free trial</span>
+                    </a>
                 @endauth
             </div>
         </div>
@@ -196,16 +199,16 @@
 
             <div class="relative mx-auto grid max-w-7xl gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:pb-28 lg:pt-24">
                 <div class="max-w-2xl">
-                    <div class="inline-flex items-center gap-2 rounded-full border border-blue-400/20 bg-blue-500/10 px-3.5 py-2 text-xs font-semibold text-blue-200 ">
+                    <div class="inline-flex max-w-full items-center gap-2 rounded-full border border-blue-400/20 bg-blue-500/10 px-3.5 py-2 text-center text-[11px] font-semibold leading-4 text-blue-200 sm:text-xs">
                         <span class="relative flex h-2 w-2">
                             <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
                             <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
                         </span>
-                        Independent oversight for your investments
+                        Independent oversight
                     </div>
 
                     @if ($heroVariant === 'feature')
-                        <h1 class="mt-7 text-5xl font-semibold leading-tight tracking-tight text-white sm:text-6xl lg:text-7xl" style="color:#ffffff;">
+                        <h1 class="mt-7 text-4xl font-semibold leading-tight tracking-tight text-white sm:text-6xl lg:text-7xl" style="color:#ffffff;">
                             Know what’s really happening
                             <span class="block text-blue-400" style="color:#60a5fa;">inside your portfolio.</span>
                         </h1>
@@ -215,12 +218,12 @@
                         </p>
 
                         <p class="mt-4 max-w-xl text-base leading-7 text-slate-300">
-                            I built Helmio after I discovered my parents were being ripped off by their financial advisor.
+                            I built Helmio after I saw that my parents needed an independent look at their advisor.
                         </p>
                     @else
-                        <h1 class="mt-7 text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl" style="color:#ffffff;">
-                            I built Helmio after my parents were
-                            <span class="text-blue-400" style="color:#60a5fa;">ripped off by their advisor.</span>
+                        <h1 class="mt-7 text-3xl font-semibold leading-[1.15] tracking-tight text-white sm:text-5xl sm:leading-tight lg:text-6xl" style="color:#ffffff;">
+                            I built Helmio after I saw
+                            <span class="text-blue-400" style="color:#60a5fa;">my parents needed a second look.</span>
                         </h1>
 
                         <p class="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8" style="color:#cbd5e1;">
@@ -324,11 +327,11 @@
                                 </div>
                             </div>
 
-                            <div class="mt-3 grid grid-cols-3 gap-3">
+                            <div class="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
                                 @foreach ([['12','areas monitored'],['3','priority findings'],['24/7','ongoing oversight']] as $stat)
-                                    <div class="rounded-xl ring-1 ring-inset ring-slate-800/60 bg-white/[0.025] px-3 py-3 text-center">
+                                    <div class="rounded-xl ring-1 ring-inset ring-slate-800/60 bg-white/[0.025] px-1.5 py-3 text-center sm:px-3">
                                         <div class="text-lg font-semibold text-white">{{ $stat[0] }}</div>
-                                        <div class="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-slate-400">{{ $stat[1] }}</div>
+                                        <div class="mt-0.5 text-[9px] uppercase leading-3 tracking-[0.06em] text-slate-400 sm:tracking-[0.12em]">{{ $stat[1] }}</div>
                                     </div>
                                 @endforeach
                             </div>
@@ -831,13 +834,13 @@
                 @endphp
 
                 {{-- Top step navigation --}}
-                <div class="mx-auto mt-10 flex max-w-3xl items-center justify-center gap-2 sm:mt-12 sm:gap-3">
+                <div class="mx-auto mt-10 flex max-w-3xl items-center justify-center gap-1 overflow-x-auto sm:mt-12 sm:gap-3">
                     @foreach ($productTour as $index => $item)
                         <button
                             type="button"
                             data-tour-step="{{ $index }}"
                             aria-label="Show {{ $item['eyebrow'] }}"
-                            class="group flex min-w-0 items-center gap-2 rounded-full px-1.5 py-1.5 transition sm:px-2"
+                            class="group flex shrink-0 items-center gap-2 rounded-full px-0 py-1.5 transition sm:px-2"
                         >
                             <span
                                 data-tour-step-number
@@ -847,7 +850,7 @@
                             </span>
                             <span
                                 data-tour-step-bar
-                                class="hidden h-1 w-10 rounded-full bg-slate-800 transition-all duration-300 sm:block lg:w-14"
+                                class="hidden h-1 w-10 rounded-full bg-slate-800 transition-all duration-300 lg:block lg:w-14"
                             ></span>
                         </button>
                     @endforeach
@@ -874,11 +877,11 @@
                                             <div class="pointer-events-none absolute -left-24 top-0 h-64 w-64 rounded-full bg-blue-500/10 blur-3xl"></div>
 
                                             <div class="relative">
-                                                <div class="flex items-center gap-3">
+                                                <div class="flex flex-wrap items-center gap-2">
                                                     <span class="rounded-full bg-blue-500/10 px-3 py-1.5 text-xs font-semibold tracking-[0.16em] text-blue-300 ring-1 ring-inset ring-blue-400/20">
                                                         {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }} / {{ str_pad(count($productTour), 2, '0', STR_PAD_LEFT) }}
                                                     </span>
-                                                    <span class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">
+                                                    <span class="text-xs font-semibold uppercase tracking-[0.14em] text-blue-400 sm:tracking-[0.22em]">
                                                         {{ $item['eyebrow'] }}
                                                     </span>
                                                 </div>
@@ -920,11 +923,11 @@
                                         </div>
 
                                         {{-- Screenshot panel --}}
-                                        <div class="relative flex items-center justify-center overflow-hidden bg-[#020817] p-4 sm:p-6 lg:p-8">
+                                        <div class="relative flex items-center justify-center overflow-hidden bg-[#020817] sm:p-6 lg:p-8">
                                             <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_55%_45%,rgba(37,99,235,0.16),transparent_45%)]"></div>
                                             <div class="relative w-full">
-                                                <div class="overflow-hidden rounded-2xl bg-slate-950/90 shadow-[0_24px_80px_rgba(0,0,0,0.48)] ring-1 ring-inset ring-slate-700/55">
-                                                    <div class="flex h-9 items-center justify-between bg-slate-950/90 px-4">
+                                                <div class="overflow-hidden bg-slate-950/90 shadow-[0_24px_80px_rgba(0,0,0,0.48)] ring-1 ring-inset ring-slate-700/55 sm:rounded-2xl">
+                                                    <div class="hidden h-9 items-center justify-between bg-slate-950/90 px-4 sm:flex">
                                                         <div class="flex gap-1.5">
                                                             <span class="h-2.5 w-2.5 rounded-full bg-slate-600"></span>
                                                             <span class="h-2.5 w-2.5 rounded-full bg-slate-700"></span>
@@ -950,7 +953,7 @@
                                                                 height="937"
                                                                 loading="lazy"
                                                                 decoding="async"
-                                                                class="block h-auto max-h-[610px] w-full object-contain object-top"
+                                                                class="block h-auto w-full object-contain object-top sm:max-h-[610px]"
                                                             >
                                                         </picture>
                                                     </div>
@@ -1199,7 +1202,7 @@
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">From the founder</p>
                     <div class="mt-5 space-y-4 text-base leading-7 text-slate-300">
-                        <p>I built Helmio after I found out my parents were being ripped off by their financial advisor.</p>
+                        <p>I built Helmio after I saw that my parents needed an independent look at their advisor.</p>
                         <p>They trusted someone to look after their money. I had no independent way to see what they were paying or what was happening in their accounts. I built Helmio so other investors would not have to go through that.</p>
                         <p>Helmio is a read-only second look at fees, trading, risk, and diversification. It shows you what deserves attention and the questions to take to your advisor. It is not here to replace a good advisor. It is here so you can see what is going on, and so no family has to find out the hard way.</p>
                         <p class="text-slate-200">— Darrell, founder. Questions? <a href="{{ route('contact') }}" class="font-semibold text-blue-300 hover:text-white" data-track="contact_click" data-track-location="founder">Contact Helmio</a> and a real person replies.</p>
@@ -1780,13 +1783,24 @@
                 return;
             }
 
+            const displayed = Number.parseInt(scoreElement.textContent, 10);
+            const startValue = Number.isFinite(displayed) ? displayed : 0;
+
+            // The dial is already rendered at the sample score. Starting from
+            // zero made it snap to 0 the moment the section scrolled into view.
+            if (startValue === target) {
+                scoreElement.textContent = Math.round(target);
+                renderDial(target);
+                return;
+            }
+
             const duration = 1400;
             const startTime = performance.now();
 
             function update(currentTime) {
                 const progress = Math.min((currentTime - startTime) / duration, 1);
                 const eased = 1 - Math.pow(1 - progress, 3);
-                const value = target * eased;
+                const value = startValue + (target - startValue) * eased;
 
                 scoreElement.textContent = Math.round(value);
                 renderDial(value);
