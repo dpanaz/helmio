@@ -4,7 +4,7 @@
 
 @section(
     'meta_description',
-    'Helmio is independent investment oversight. Darrell built it after he saw that his parents needed an independent look at their financial advisor.'
+    'Helmio is independent investment oversight. Darrell built it after his parents’ advisor took advantage of them.'
 )
 
 @section('canonical', route('marketing.about'))
@@ -22,7 +22,7 @@
             <h1 class="mt-4 text-4xl font-semibold tracking-tight text-white sm:text-5xl">Why Helmio exists</h1>
             <div class="mt-6 space-y-5 text-base leading-7 text-slate-300">
                 <p>Helmio is independent investment oversight for people who already have an advisor, and for people who want a second look at accounts they manage themselves.</p>
-                <p>I started it after I saw that my parents needed an independent look at their financial advisor. I built Helmio so other families would have that second look, and would not have to go through what my parents went through.</p>
+                <p>I started it after my parents’ advisor took advantage of them. I built Helmio so other families would have that second look, and would not have to go through what my parents went through.</p>
                 <p>Helmio connects to brokerage accounts with read-only access. It cannot trade or move money. It monitors fees, performance, risk, diversification, trading, tax efficiency, and cash, and turns those signals into a Helm Score, findings, and questions you can take to your advisor.</p>
                 <p>Helmio provides monitoring and informational analysis. It does not provide investment, tax, legal, or accounting advice.</p>
                 <p>I am Darrell, and I built this. If you have a question, <a href="{{ route('contact') }}" class="font-semibold text-blue-300 hover:text-white">contact Helmio</a> and I will get back to you.</p>
