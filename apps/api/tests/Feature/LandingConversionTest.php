@@ -23,8 +23,8 @@ class LandingConversionTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('I built Helmio after I saw', false)
-            ->assertSee('my parents needed a second look.', false)
+            ->assertSee('I built Helmio after my parents’ advisor', false)
+            ->assertSee('failed them.', false)
             ->assertDontSee('ripped off', false)
             ->assertSee('Sample portfolio', false)
             ->assertSee('— Darrell, founder.', false)
@@ -45,7 +45,7 @@ class LandingConversionTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('inside your portfolio.', false)
-            ->assertSee('I built Helmio after I saw that my parents needed an independent look at their advisor.', false)
+            ->assertSee('I built Helmio after my parents’ advisor failed them.', false)
             ->assertDontSee('my parents needed a second look.', false);
     }
 
