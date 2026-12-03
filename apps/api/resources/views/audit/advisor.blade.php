@@ -480,9 +480,7 @@
                 </p>
 
                 <p class="mt-4 text-xs text-slate-500">
-                    Formula version:
-                    {{ $audit['formula_version'] }}
-                    · Calculated for
+                    Calculated for
                     {{ $audit['calculated_for_date'] }}
                 </p>
             </section>

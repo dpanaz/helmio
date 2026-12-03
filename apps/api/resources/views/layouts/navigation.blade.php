@@ -21,7 +21,7 @@
             ['route' => 'analytics.diversification', 'label' => 'Diversification'],
             ['route' => 'analytics.risk', 'label' => 'Risk'],
             ['route' => 'analytics.trading-discipline', 'label' => 'Trading'],
-            ['route' => 'analytics.cash-drag', 'label' => 'Cash Drag'],
+            ['route' => 'analytics.cash-drag', 'label' => 'Uninvested cash'],
             ['route' => 'analytics.tax-efficiency', 'label' => 'Tax Efficiency'],
         ];
 
@@ -149,7 +149,7 @@
             ],
             [
                 'route' => 'analytics.cash-drag',
-                'label' => 'Cash Drag',
+                'label' => 'Uninvested cash',
                 'icon' => 'cash',
                 'active' => ['analytics.cash-drag*'],
                 'premium' => true,
@@ -1047,7 +1047,7 @@
                 <span
                     class="block max-w-full truncate"
                 >
-                    Audit
+                    Review
                 </span>
             </a>
 

@@ -40,14 +40,7 @@
                 {{ $slot }}
             </div>
 
-            @if ($formulaVersion)
-                <p class="mt-5 text-xs text-slate-600">
-                    Formula version:
-                    <span class="font-medium text-slate-500">
-                        {{ $formulaVersion }}
-                    </span>
-                </p>
-            @endif
+            {{-- Formula versions are internal. Customers see the explanation, not the version id. --}}
         </div>
     </div>
 </section>
