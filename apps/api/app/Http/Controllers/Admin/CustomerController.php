@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\MarketData\MissingHistoricalPriceReport;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -35,7 +36,7 @@ class CustomerController extends Controller
         return view('admin.customers.index', compact('customers', 'search'));
     }
 
-    public function show(User $customer): View
+    public function show(User $customer, MissingHistoricalPriceReport $missingPrices): View
     {
         abort_if($customer->isStaff(), 404);
 
@@ -52,6 +53,9 @@ class CustomerController extends Controller
             'askHelmioMessages',
         ]);
 
-        return view('admin.customers.show', compact('customer'));
+        return view('admin.customers.show', [
+            'customer' => $customer,
+            'missingPrices' => $missingPrices->forUser($customer),
+        ]);
     }
 }
