@@ -33,7 +33,7 @@
             ['who-sees', 'Who sees my data?', 'Connected account data is used to provide monitoring and analytics. The privacy policy describes what is collected and how it is used.'],
             ['delete', 'How do I disconnect and delete my data?', 'You can disconnect a brokerage from your account. You can delete your Helmio account from your profile. Imported data from a disconnected brokerage is retained until you delete the account.'],
             ['advisor-told', 'Is my advisor told?', 'No. Helmio does not contact your advisor. Findings and questions stay in your account.'],
-            ['founder', 'Who built Helmio, and why?', 'Darrell built Helmio after his parents’ advisor failed them, so other investors would not have to go through the same thing.'],
+            ['founder', 'Who built Helmio, and why?', 'Darrell built Helmio after his parents’ advisor took advantage of them, so other investors would not have to go through the same thing.'],
         ];
         $structuredData = [
             '@context' => 'https://schema.org',
@@ -218,12 +218,12 @@
                         </p>
 
                         <p class="mt-4 max-w-xl text-base leading-7 text-slate-300">
-                            I built Helmio after my parents’ advisor failed them.
+                            I built Helmio after my parents’ advisor took advantage of them.
                         </p>
                     @else
                         <h1 class="mt-7 text-3xl font-semibold leading-[1.15] tracking-tight text-white sm:text-5xl sm:leading-tight lg:text-6xl" style="color:#ffffff;">
                             I built Helmio after my parents’ advisor
-                            <span class="text-blue-400" style="color:#60a5fa;">failed them.</span>
+                            <span class="text-blue-400" style="color:#60a5fa;">took advantage of them.</span>
                         </h1>
 
                         <p class="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8" style="color:#cbd5e1;">
@@ -1202,7 +1202,7 @@
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-400">From the founder</p>
                     <div class="mt-5 space-y-4 text-base leading-7 text-slate-300">
-                        <p>I built Helmio after my parents’ advisor failed them.</p>
+                        <p>I built Helmio after my parents’ advisor took advantage of them.</p>
                         <p>They trusted someone to look after their money. I had no independent way to see what they were paying or what was happening in their accounts. I built Helmio so other investors would not have to go through that.</p>
                         <p>Helmio is a read-only second look at fees, trading, risk, and diversification. It shows you what deserves attention and the questions to take to your advisor. It is not here to replace a good advisor. It is here so you can see what is going on, and so no family has to find out the hard way.</p>
                         <p class="text-slate-200">— Darrell, founder. Questions? <a href="{{ route('contact') }}" class="font-semibold text-blue-300 hover:text-white" data-track="contact_click" data-track-location="founder">Contact Helmio</a> and a real person replies.</p>
