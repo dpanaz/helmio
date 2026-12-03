@@ -60,6 +60,18 @@ class CustomerClarityTest extends TestCase
             ->assertDontSee('Your investment overview');
     }
 
+    public function test_profile_is_readable_on_the_dark_app(): void
+    {
+        $this->actingAs($this->customer())
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('Update your name and email address.')
+            ->assertSee('Use at least 8 characters.')
+            ->assertSee('Uninvested cash')
+            ->assertDontSee('text-gray-800')
+            ->assertDontSee('Cash Drag');
+    }
+
     public function test_manual_account_form_does_not_look_like_a_test_tool(): void
     {
         $this->actingAs($this->customer())

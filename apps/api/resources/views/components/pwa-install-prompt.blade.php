@@ -38,7 +38,7 @@
     }"
     x-show="visible"
     x-cloak
-    class="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-lg"
+    class="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-lg lg:bottom-4"
 >
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
         <div class="flex items-start gap-4">
