@@ -102,7 +102,7 @@ class SimplifiedOnboardingTest extends TestCase
         $this->assertNotNull($user->fresh()->onboarding_completed_at);
         $this->get(route('dashboard'))->assertOk()->assertSee('What needs your attention?');
         PortfolioAnalysisRun::query()->create(['user_id' => $user->id, 'status' => 'analyzing']);
-        $this->get(route('dashboard'))->assertOk()->assertSee('Your review is updating.');
+        $this->get(route('dashboard'))->assertOk()->assertSee('Your review is updating. Results below are from the last completed review on '.today()->format('F j, Y').'.');
     }
 
     public function test_missing_score_is_not_zero_and_review_limits_findings_to_three(): void
