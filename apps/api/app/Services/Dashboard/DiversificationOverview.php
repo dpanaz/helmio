@@ -2,7 +2,10 @@
 
 namespace App\Services\Dashboard;
 
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
+use App\Support\SecurityLabel;
+use App\Support\SweepCash;
 use Illuminate\Support\Collection;
 
 /**
@@ -20,9 +23,11 @@ class DiversificationOverview
         $slices = [];
 
         foreach ($accounts as $account) {
-            $holdings = $account->relationLoaded('holdings')
-                ? $account->holdings
-                : $account->currentHoldings;
+            $holdings = Holding::canonical(
+                $account->relationLoaded('holdings')
+                    ? $account->holdings
+                    : $account->currentHoldings,
+            );
 
             $latestDate = $holdings->max('as_of_date');
             if ($latestDate !== null) {
@@ -32,21 +37,21 @@ class DiversificationOverview
                 );
             }
 
+            $holdingValue = 0.0;
+
             foreach ($holdings as $holding) {
                 $value = (float) $holding->market_value;
                 if ($value <= 0) {
                     continue;
                 }
 
+                $holdingValue += $value;
                 $security = $holding->security;
-                $label = $this->assetLabel(
-                    $security?->asset_class,
-                    $security?->security_type,
-                );
+                $label = $this->assetLabel($security);
 
                 $slices[] = [
                     'label' => $label,
-                    'name' => $security?->symbol ?: ($security?->name ?: 'Unknown'),
+                    'name' => SecurityLabel::display($security?->symbol, $security?->name, $security?->id),
                     'full_name' => $security?->name ?: ($security?->symbol ?: 'Unknown'),
                     'value' => $value,
                     'sector' => $security?->sector,
@@ -55,7 +60,7 @@ class DiversificationOverview
             }
 
             $cash = (float) $account->cash_value;
-            if ($cash > 0) {
+            if ($cash > 0 && ($holdingValue <= 0 || $cash < $holdingValue)) {
                 $slices[] = [
                     'label' => 'Cash',
                     'name' => 'Cash',
@@ -153,8 +158,10 @@ class DiversificationOverview
         ];
     }
 
-    private function assetLabel(?string $assetClass, ?string $securityType): string
+    private function assetLabel(mixed $security): string
     {
+        $assetClass = is_object($security) ? $security->asset_class : null;
+        $securityType = is_object($security) ? $security->security_type : null;
         $type = strtolower((string) $securityType);
         $asset = strtolower((string) $assetClass);
 
@@ -162,8 +169,12 @@ class DiversificationOverview
             return 'Annuities';
         }
 
-        if ($type === 'cash' || $asset === 'cash') {
+        if ($type === 'cash' && (! is_object($security) || SweepCash::countsAsPortfolioCash($security))) {
             return 'Cash';
+        }
+
+        if ($type === 'cash') {
+            $type = 'mutual_fund';
         }
 
         if (str_contains($asset, 'international')) {

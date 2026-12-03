@@ -2,7 +2,10 @@
 
 namespace App\Services\Analytics;
 
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
+use App\Support\SecurityLabel;
+use App\Support\SweepCash;
 use Illuminate\Support\Collection;
 
 class DiversificationAnalyticsService
@@ -20,7 +23,7 @@ class DiversificationAnalyticsService
         $allPositiveHoldings = $accounts
             ->flatMap(
                 fn (InvestmentAccount $account): Collection =>
-                    $account->holdings->map(
+                    Holding::canonical($account->holdings)->map(
                         fn ($holding): array => [
                             'account_id' => $account->id,
                             'account_name' => $account->name,
@@ -101,7 +104,11 @@ class DiversificationAnalyticsService
 
                     return [
                         'security_id' => $security?->id,
-                        'symbol' => $security?->symbol,
+                        'symbol' => SecurityLabel::display(
+                            $security?->symbol,
+                            $security?->name,
+                            $security?->id,
+                        ),
                         'name' =>
                             $security?->name
                             ?? 'Unknown security',
@@ -1513,12 +1520,7 @@ class DiversificationAnalyticsService
             return false;
         }
 
-        return strtolower(
-            (string) (
-                $security->security_type
-                ?? ''
-            )
-        ) === 'cash';
+        return SweepCash::countsAsPortfolioCash($security);
     }
 
     private function scoreLabel(

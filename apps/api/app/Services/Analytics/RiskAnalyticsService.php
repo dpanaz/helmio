@@ -46,6 +46,39 @@ class RiskAnalyticsService
             ->orderBy('valuation_date')
             ->get();
 
+        $missingHistoricalPrices = (int) $valuations->sum(
+            fn (PortfolioValuation $valuation): int => (int) data_get(
+                $valuation->metadata,
+                'missing_historical_price_count',
+                0,
+            ),
+        );
+
+        if ($missingHistoricalPrices > 0) {
+            return $this->legacyCompatibleResult(
+                AnalyticsResult::insufficientData(
+                    message: 'Risk cannot be calculated because historical security prices are missing. Backfill the missing price history and regenerate portfolio valuations.',
+                    metrics: $this->emptyMetrics(),
+                    warnings: [
+                        [
+                            'code' => 'missing_security_prices',
+                            'message' => 'Historical security prices are missing, so volatility and drawdown would not be reliable.',
+                        ],
+                    ],
+                    data: [
+                        'period' => null,
+                        'benchmark' => null,
+                        'observations' => null,
+                        'assumptions' => null,
+                        'risk_level' => null,
+                        'series' => [],
+                        'confidence' => $this->confidenceData(0, 0),
+                    ],
+                    formulaVersion: self::FORMULA_VERSION,
+                )
+            );
+        }
+
         if ($valuations->count() < 2) {
             return $this->legacyCompatibleResult(
                 AnalyticsResult::insufficientData(

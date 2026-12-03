@@ -2,6 +2,7 @@
 
 namespace App\Services\Analytics;
 
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -69,6 +70,8 @@ class CostAnalyticsService
             'institution',
         ]);
 
+        $currentHoldings = Holding::canonical($account->holdings);
+
         $portfolioValue = (float) $account->current_value;
         $cashValue = (float) $account->cash_value;
 
@@ -82,7 +85,7 @@ class CostAnalyticsService
 
         $advisoryFee = $advisoryFeeBase * $advisoryFeeRate;
 
-        $fundExpenseCost = $account->holdings->sum(
+        $fundExpenseCost = $currentHoldings->sum(
             function ($holding): float {
                 $expenseRatio = $holding->security?->expense_ratio;
 
@@ -111,7 +114,7 @@ class CostAnalyticsService
                     (float) $transaction->fees,
             );
 
-        $knownFundValue = $account->holdings
+        $knownFundValue = $currentHoldings
             ->filter(
                 fn ($holding): bool =>
                     $holding->security?->expense_ratio !== null,
@@ -121,7 +124,7 @@ class CostAnalyticsService
                     (float) $holding->market_value,
             );
 
-        $totalHoldingValue = (float) $account->holdings
+        $totalHoldingValue = (float) $currentHoldings
             ->sum('market_value');
 
         $fundExpenseCoverageRate = $totalHoldingValue > 0

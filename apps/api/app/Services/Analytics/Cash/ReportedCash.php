@@ -4,7 +4,7 @@ namespace App\Services\Analytics\Cash;
 
 use App\Models\Holding;
 use App\Models\User;
-use App\Support\SweepCash;
+use App\Services\Dashboard\DiversificationOverview;
 
 class ReportedCash
 {
@@ -18,49 +18,23 @@ class ReportedCash
      */
     public function summary(User $user): array
     {
-        $accounts = $user->investmentAccounts()->get();
-        $cash = 0.0;
-        $portfolio = 0.0;
-
-        $sweepsByAccount = $accounts->isEmpty()
-            ? collect()
-            : Holding::query()
-                ->whereIn('investment_account_id', $accounts->pluck('id'))
-                ->where('quantity', '>', 0)
-                ->with('security')
-                ->get()
-                ->filter(fn (Holding $holding): bool => SweepCash::countsAsPortfolioCash($holding->security))
-                ->groupBy('investment_account_id');
+        $accounts = $user->investmentAccounts()->with('holdings.security')->get();
 
         foreach ($accounts as $account) {
-            $value = max(0, (float) $account->current_value);
-            $reported = max(0, (float) $account->cash_value);
-            $accountCash = $value > 0 && $reported < $value ? $reported : 0.0;
-
-            $sweeps = (float) ($sweepsByAccount->get($account->id) ?? collect())->sum(
-                function (Holding $holding): float {
-                    $marketValue = $holding->market_value;
-                    if ($marketValue !== null && (float) $marketValue > 0) {
-                        return (float) $marketValue;
-                    }
-
-                    $price = $holding->price;
-                    if ($price !== null) {
-                        return (float) $holding->quantity * (float) $price;
-                    }
-
-                    return 0.0;
-                },
+            $account->setRelation(
+                'holdings',
+                Holding::canonical($account->holdings),
             );
+        }
 
-            if ($value > 0) {
-                $accountCash = min($value, $accountCash + $sweeps);
-                $portfolio += $value;
-            } else {
-                $accountCash += $sweeps;
-            }
+        $overview = app(DiversificationOverview::class)->fromAccounts($accounts);
+        $portfolio = max(0, (float) ($overview['total'] ?? 0));
+        $cash = (float) (collect($overview['mix'] ?? [])->firstWhere('label', 'Cash')['value'] ?? 0);
 
-            $cash += $accountCash;
+        if ($portfolio > 0) {
+            $cash = min($cash, $portfolio);
+        } else {
+            $cash = 0;
         }
 
         return [

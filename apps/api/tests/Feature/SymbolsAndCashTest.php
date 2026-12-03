@@ -8,6 +8,7 @@ use App\Models\PortfolioValuation;
 use App\Models\Security;
 use App\Models\User;
 use App\Services\Analytics\Cash\CashDragAnalyticsService;
+use App\Services\Analytics\FundExpenseAnalyticsService;
 use App\Services\Analytics\Trading\RoundTripTradeDetector;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -110,6 +111,40 @@ class SymbolsAndCashTest extends TestCase
 
         $this->assertSame(0.0, $result['allocation']['metrics']['current_cash']);
         $this->assertSame(0.0, $result['allocation']['metrics']['current_cash_percent']);
+    }
+
+    public function test_fund_expenses_use_the_latest_position_not_every_snapshot(): void
+    {
+        $user = User::factory()->create();
+        $account = $user->investmentAccounts()->create([
+            'name' => 'Rollover IRA',
+            'account_type' => 'ira',
+            'currency' => 'USD',
+            'current_value' => 340000,
+        ]);
+        $fund = Security::query()->create([
+            'symbol' => 'VTI',
+            'name' => 'Vanguard Total Stock Market ETF',
+            'security_type' => 'etf',
+            'expense_ratio' => 0.0003,
+        ]);
+        foreach ([200000, 340000] as $value) {
+            Holding::query()->create([
+                'investment_account_id' => $account->id,
+                'security_id' => $fund->id,
+                'provider_position_id' => 'vti-position',
+                'quantity' => 100,
+                'market_value' => $value,
+                'as_of_date' => $value === 340000 ? '2026-12-01' : '2026-11-01',
+            ]);
+        }
+        $account->load('holdings.security');
+
+        $result = app(FundExpenseAnalyticsService::class)->calculate(collect([$account]));
+
+        $this->assertSame(1, $result['fund_count']);
+        $this->assertEquals(340000, $result['total_fund_value']);
+        $this->assertEquals(102, $result['annual_expense_cost']);
     }
 
     public function test_round_trips_show_the_fund_name_instead_of_a_cusip(): void
