@@ -2,6 +2,8 @@
 
 namespace App\Services\Brokerage\SnapTrade;
 
+use App\Support\SweepCash;
+
 /**
  * Maps SnapTrade instrument kinds and legacy type codes onto Helmio
  * security types. Annuity contracts are recognized before cash and
@@ -24,7 +26,14 @@ class SnapTradeSecurityNormalizer
             return 'annuity';
         }
 
-        if ($cashEquivalent || $kind === 'cash' || str_contains($description, 'cash')) {
+        if ($kind === 'cash' || str_contains($description, 'cash')) {
+            return 'cash';
+        }
+
+        // SnapTrade sets cash_equivalent on mutual funds, not only on sweeps.
+        // A true flag means the brokerage also counts the position in cash,
+        // which is right for SPAXX and wrong for a stock fund.
+        if ($cashEquivalent && SweepCash::looksLikeSweep(null, $label !== '' ? $label : $name)) {
             return 'cash';
         }
 

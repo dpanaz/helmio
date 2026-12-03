@@ -17,7 +17,8 @@ class CashDragAnalyticsService
         private readonly CashAllocationAnalyzer $cashAllocationAnalyzer,
         private readonly CashOpportunityCalculator $cashOpportunityCalculator,
         private readonly CashDragScoringService $cashDragScoringService,
-        private readonly BenchmarkSeriesService $benchmarkSeriesService
+        private readonly BenchmarkSeriesService $benchmarkSeriesService,
+        private readonly ReportedCash $reportedCash,
     ) {
     }
 
@@ -93,6 +94,12 @@ class CashDragAnalyticsService
         $allocationResult =
             $this->cashAllocationAnalyzer
                 ->analyze($valuations);
+
+        $allocationResult = $this->useReportedCash(
+            $user,
+            $allocationResult,
+            $valuations,
+        );
 
         $benchmarkSeriesResult = $benchmark
             ? $this->benchmarkSeriesService->build(
@@ -401,6 +408,28 @@ class CashDragAnalyticsService
      *
      * @return array<string, mixed>
      */
+    /**
+     * @param array<string, mixed> $allocationResult
+     * @param \Illuminate\Support\Collection<int, PortfolioValuation> $valuations
+     * @return array<string, mixed>
+     */
+    private function useReportedCash(User $user, array $allocationResult, $valuations): array
+    {
+        $latest = $valuations->last();
+        $portfolio = $latest instanceof PortfolioValuation
+            ? (float) $latest->total_value
+            : 0.0;
+        $cash = $this->reportedCash->forUser($user);
+        $percent = $portfolio > 0 ? $cash / $portfolio : 0.0;
+
+        $metrics = $allocationResult['metrics'] ?? [];
+        $metrics['current_cash'] = round($cash, 2);
+        $metrics['current_cash_percent'] = round($percent, 8);
+        $allocationResult['metrics'] = $metrics;
+
+        return $allocationResult;
+    }
+
     private function legacyCompatibleResult(
         AnalyticsResult $result
     ): array {
