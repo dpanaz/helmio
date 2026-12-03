@@ -2,8 +2,10 @@
 
 namespace App\Services\Analytics;
 
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
 use App\Models\Security;
+use App\Support\SecurityLabel;
 use Illuminate\Support\Collection;
 
 class FundExpenseAnalyticsService
@@ -17,7 +19,7 @@ class FundExpenseAnalyticsService
         $holdings = $accounts
             ->flatMap(
                 fn (InvestmentAccount $account): Collection =>
-                    $account->holdings->map(
+                    Holding::canonical($account->holdings)->map(
                         function ($holding) use ($account): array {
                             return [
                                 'account_id' => $account->id,
@@ -89,7 +91,11 @@ class FundExpenseAnalyticsService
                     'account_id' => $item['account_id'],
                     'account_name' => $item['account_name'],
                     'security_id' => $security?->id,
-                    'symbol' => $security?->symbol,
+                    'symbol' => SecurityLabel::display(
+                        $security?->symbol,
+                        $security?->name,
+                        $security?->id,
+                    ),
                     'name' => $security?->name,
                     'security_type' => $security?->security_type,
                     'category' => $security?->category,

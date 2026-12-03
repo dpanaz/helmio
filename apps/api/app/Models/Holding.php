@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 class Holding extends Model
 {
@@ -81,6 +82,30 @@ class Holding extends Model
      * consumers can use this scope without accidentally summing multiple
      * daily snapshots together.
      */
+    /**
+     * One row per brokerage position, keeping the newest snapshot.
+     *
+     * @param Collection<int, Holding> $holdings
+     * @return Collection<int, Holding>
+     */
+    public static function canonical(Collection $holdings): Collection
+    {
+        return $holdings
+            ->sortByDesc(
+                function (Holding $holding): string {
+                    $date = $holding->as_of_date?->format('YmdHis') ?? '00000000000000';
+
+                    return sprintf('%s-%020d', $date, $holding->id);
+                },
+            )
+            ->unique(
+                fn (Holding $holding): string => filled($holding->provider_position_id)
+                    ? 'provider:'.$holding->provider_position_id
+                    : 'holding:'.$holding->id,
+            )
+            ->values();
+    }
+
     public function scopeCurrentSnapshot(
         Builder $query
     ): Builder {
