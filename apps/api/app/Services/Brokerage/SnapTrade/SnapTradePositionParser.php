@@ -3,6 +3,7 @@
 namespace App\Services\Brokerage\SnapTrade;
 
 use App\Data\Brokerage\BrokeragePositionData;
+use App\Support\SecurityLabel;
 
 /**
  * Turns one SnapTrade position payload into Helmio position data.
@@ -49,12 +50,13 @@ class SnapTradePositionParser
             ?? data_get($position, 'name'),
         );
 
-        $symbol = $this->string(
-            data_get($instrument, 'symbol')
-            ?? data_get($instrument, 'raw_symbol')
-            ?? data_get($position, 'symbol.symbol.raw_symbol')
-            ?? data_get($position, 'symbol.raw_symbol'),
-        );
+        $symbol = $this->preferredSymbol([
+            data_get($instrument, 'raw_symbol'),
+            data_get($position, 'symbol.symbol.raw_symbol'),
+            data_get($position, 'symbol.raw_symbol'),
+            data_get($instrument, 'symbol'),
+            data_get($position, 'symbol.symbol.symbol'),
+        ]);
 
         $cashEquivalent = (bool) (
             data_get($position, 'cash_equivalent')
@@ -238,6 +240,26 @@ class SnapTradePositionParser
         }
 
         return $raw;
+    }
+
+    /**
+     * @param array<int, mixed> $candidates
+     */
+    private function preferredSymbol(array $candidates): ?string
+    {
+        $symbols = [];
+        foreach ($candidates as $candidate) {
+            $symbol = $this->string($candidate);
+            if ($symbol === null) {
+                continue;
+            }
+            $symbols[] = $symbol;
+            if (! SecurityLabel::looksLikeIdentifier($symbol)) {
+                return $symbol;
+            }
+        }
+
+        return $symbols[0] ?? null;
     }
 
     private function string(mixed $value): ?string

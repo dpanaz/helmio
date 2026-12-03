@@ -5,6 +5,7 @@ namespace App\Services\Analytics\Tax;
 use App\Models\Holding;
 use App\Models\InvestmentTransaction;
 use App\Models\Security;
+use App\Support\SecurityLabel;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -31,7 +32,7 @@ class TaxLossHarvestingService
             );
         }
 
-        $securitySymbols = Security::query()
+        $securities = Security::query()
             ->whereIn(
                 'id',
                 $holdings
@@ -41,7 +42,8 @@ class TaxLossHarvestingService
                     ->values()
                     ->all()
             )
-            ->pluck('symbol', 'id');
+            ->get()
+            ->keyBy('id');
 
         $opportunities = [];
 
@@ -115,8 +117,10 @@ class TaxLossHarvestingService
                     $holding->security_id,
 
                 'security_symbol' =>
-                    $securitySymbols->get(
-                        $holding->security_id
+                    SecurityLabel::display(
+                        $securities->get($holding->security_id)?->symbol,
+                        $securities->get($holding->security_id)?->name,
+                        $holding->security_id,
                     ),
 
                 'quantity' =>

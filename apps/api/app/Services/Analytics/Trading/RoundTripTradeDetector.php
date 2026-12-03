@@ -3,6 +3,7 @@
 namespace App\Services\Analytics\Trading;
 
 use App\Models\InvestmentTransaction;
+use App\Support\SecurityLabel;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -398,6 +399,13 @@ class RoundTripTradeDetector
 
                     'security_id' =>
                         $transaction->security_id,
+
+                    'security_symbol' =>
+                        SecurityLabel::display(
+                            $transaction->security?->symbol,
+                            $transaction->security?->name,
+                            $transaction->security_id,
+                        ),
 
                     'buy_transaction_id' =>
                         $lot[

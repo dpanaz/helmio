@@ -3,6 +3,7 @@
 namespace App\Services\Analytics\Performance;
 
 use App\Models\Holding;
+use App\Support\SweepCash;
 use App\Models\InvestmentAccount;
 use App\Models\InvestmentTransaction;
 use App\Models\PortfolioValuation;
@@ -279,16 +280,14 @@ class PortfolioValuationGenerator
         $investedHoldings = $holdings
             ->filter(
                 fn (Holding $holding): bool =>
-                    $holding->security === null
-                    || $holding->security->security_type !== 'cash',
+                    ! $this->isPortfolioCash($holding),
             )
             ->values();
 
         $cashEquivalentHoldings = $holdings
             ->filter(
                 fn (Holding $holding): bool =>
-                    $holding->security !== null
-                    && $holding->security->security_type === 'cash',
+                    $this->isPortfolioCash($holding),
             )
             ->values();
 
@@ -308,13 +307,7 @@ class PortfolioValuationGenerator
                         return false;
                     }
 
-                    if (
-                        in_array(
-                            $holding->security->security_type,
-                            ['cash'],
-                            true,
-                        )
-                    ) {
+                    if ($this->isPortfolioCash($holding)) {
                         return false;
                     }
 
@@ -341,9 +334,7 @@ class PortfolioValuationGenerator
                         return false;
                     }
 
-                    if (
-                        $holding->security->security_type === 'cash'
-                    ) {
+                    if ($this->isPortfolioCash($holding)) {
                         return false;
                     }
 
@@ -852,6 +843,11 @@ class PortfolioValuationGenerator
      * Current stored values/prices are allowed only for today's valuation so
      * a present-day value is never silently backfilled into the past.
      */
+    private function isPortfolioCash(Holding $holding): bool
+    {
+        return SweepCash::countsAsPortfolioCash($holding->security);
+    }
+
     private function holdingMarketValue(
         Holding $holding,
         CarbonInterface $valuationDate

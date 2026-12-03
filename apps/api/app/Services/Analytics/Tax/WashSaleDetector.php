@@ -4,6 +4,7 @@ namespace App\Services\Analytics\Tax;
 
 use App\Models\InvestmentTransaction;
 use App\Models\Security;
+use App\Support\SecurityLabel;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -56,7 +57,7 @@ class WashSaleDetector
             )
             ->values();
 
-        $securitySymbols = Security::query()
+        $securities = Security::query()
             ->whereIn(
                 'id',
                 $transactions
@@ -66,7 +67,8 @@ class WashSaleDetector
                     ->values()
                     ->all()
             )
-            ->pluck('symbol', 'id');
+            ->get()
+            ->keyBy('id');
 
         $washSales = [];
 
@@ -157,8 +159,10 @@ class WashSaleDetector
                         $lossSale->security_id,
 
                     'security_symbol' =>
-                        $securitySymbols->get(
-                            $lossSale->security_id
+                        SecurityLabel::display(
+                            $securities->get($lossSale->security_id)?->symbol,
+                            $securities->get($lossSale->security_id)?->name,
+                            $lossSale->security_id,
                         ),
 
                     'investment_account_id' =>

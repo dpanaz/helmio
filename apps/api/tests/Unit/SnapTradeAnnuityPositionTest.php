@@ -24,6 +24,7 @@ class SnapTradeAnnuityPositionTest extends TestCase
         $this->assertSame('annuity', $normalizer->normalize('ann', 'Annuity', null, false));
         $this->assertSame('cash', $normalizer->normalize('oef', 'Open Ended Fund', 'SPAXX', true));
         $this->assertSame('cash', $normalizer->normalize('cash', 'Cash', 'USD Cash', true));
+        $this->assertSame('mutual_fund', $normalizer->normalize('oef', 'Open Ended Fund', 'Vanguard Total Stock Market', true));
     }
 
     public function test_symbol_less_annuity_position_keeps_its_name_and_value(): void
@@ -89,6 +90,22 @@ class SnapTradeAnnuityPositionTest extends TestCase
 
         $this->assertSame('stock', $position->securityType);
         $this->assertSame('AAPL', $position->symbol);
+
+        $cusip = $this->parser->parse([
+            'symbol' => [
+                'symbol' => [
+                    'symbol' => '922908728',
+                    'raw_symbol' => 'VTSAX',
+                    'description' => 'Vanguard Total Stock Market',
+                    'type' => ['code' => 'oef', 'description' => 'Open Ended Fund'],
+                ],
+            ],
+            'units' => 10,
+            'price' => 100,
+        ], 'account-1', 3);
+
+        $this->assertSame('VTSAX', $cusip->symbol);
+        $this->assertSame('mutual_fund', $cusip->securityType);
         $this->assertSame('Apple Inc.', $position->name);
         $this->assertEqualsWithDelta(1900.0, $position->marketValue, 0.001);
     }
