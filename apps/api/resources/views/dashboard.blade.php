@@ -61,9 +61,14 @@
             @php
                 $dashboardAnalysis = $dashboard['analysisRun'] ?? null;
                 $dashboardUpdating = $dashboardAnalysis && ! in_array($dashboardAnalysis->status, ['ready', 'failed'], true);
+                $lastReviewRaw = data_get($dashboardHelm, 'calculated_for_date')
+                    ?? data_get($dashboard, 'advisorAudit.calculated_for_date');
+                $lastReviewOn = filled($lastReviewRaw)
+                    ? \Illuminate\Support\Carbon::parse($lastReviewRaw)->format('F j, Y')
+                    : null;
             @endphp
             @if ($dashboardUpdating)
-                <p role="status" class="rounded-xl border border-blue-500/30 bg-blue-950/30 px-4 py-3 text-sm text-blue-200">Your review is updating. Results below are from the last completed review.</p>
+                <p role="status" class="rounded-xl border border-blue-500/30 bg-blue-950/30 px-4 py-3 text-sm text-blue-200">Your review is updating. Results below are from the last completed review{{ $lastReviewOn ? ' on '.$lastReviewOn : '' }}.</p>
             @elseif (data_get($dashboardAnalysis, 'status') === 'failed')
                 <a href="{{ route('dashboard.review-status') }}" class="block rounded-xl border border-amber-500/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-200 transition hover:border-amber-400/60">
                     <p role="alert">The latest review could not finish. Any results below are from an earlier review.</p>

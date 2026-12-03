@@ -10,13 +10,15 @@
     $analysis = $review['analysisRun'] ?? null;
     $summaryAvailable = $summaryAvailable && (data_get($analysis, 'completed_at') === null || data_get($insight, 'generated_at')?->gte($analysis->completed_at));
     $updating = $analysis && ! in_array($analysis->status, ['ready', 'failed'], true);
+    $lastReviewRaw = data_get($helm, 'calculated_for_date') ?? data_get($audit, 'calculated_for_date');
+    $lastReviewOn = filled($lastReviewRaw) ? \Illuminate\Support\Carbon::parse($lastReviewRaw)->format('F j, Y') : null;
     $syncDate = collect($review['accounts'] ?? [])->filter(fn ($a) => $a->last_synced_at)->min('last_synced_at');
 @endphp
 @if (! ($compactDashboard ?? false))
 <section class="overflow-hidden rounded-3xl border border-blue-500/20 bg-gradient-to-br from-[#152a4d] via-slate-900 to-slate-950 p-6 shadow-xl shadow-blue-950/20 sm:p-8" aria-labelledby="review-health">
     <h2 id="review-health" class="text-2xl font-semibold text-white">{{ ($hideScoreDial ?? false) ? "Your review explained" : "How are my investments doing?" }}</h2>
     @if ($updating)
-        <p role="status" class="mt-4 text-blue-300">Your review is updating. Results below are from the last completed review.</p>
+        <p role="status" class="mt-4 text-blue-300">Your review is updating. Results below are from the last completed review{{ $lastReviewOn ? ' on '.$lastReviewOn : '' }}.</p>
     @elseif (data_get($analysis, 'status') === 'failed')
         @if ($isOnboarding)
             <p role="alert" class="mt-4 text-amber-300">The latest review could not finish. Any results below are from an earlier review.</p>
