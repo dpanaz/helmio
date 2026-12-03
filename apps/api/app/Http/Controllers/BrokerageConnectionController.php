@@ -174,7 +174,7 @@ class BrokerageConnectionController extends Controller
 
                 'provider' => $providerName,
 
-                'brokerage_name' => $validated['brokerage_name']
+                'brokerage_name' => ($validated['brokerage_name'] ?? null)
                     ?: (
                         $providerName === 'snaptrade'
                             ? 'Brokerage connection'
