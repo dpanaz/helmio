@@ -29,6 +29,11 @@ Schedule::command(
     ->timezone('America/Chicago')
     ->withoutOverlapping();
 
+    Schedule::command('helmio:backfill-due-prices')
+        ->dailyAt('23:30')
+        ->withoutOverlapping()
+        ->onOneServer();
+
     Schedule::command('helmio:generate-valuations')
     ->dailyAt('23:55')
     ->withoutOverlapping()
