@@ -45,6 +45,10 @@
                 @endforeach
             </section>
 
+            @if (! empty($missingPrices))
+                @include('admin.customers.partials.missing-prices')
+            @endif
+
             @if ($findings->isNotEmpty())
                 <section class="rounded-3xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
                     <h3 class="text-lg font-semibold text-white">Open findings in this category</h3>

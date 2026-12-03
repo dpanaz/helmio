@@ -25,6 +25,7 @@
 <p class="px-5 py-12 text-center text-slate-500">No investment accounts connected.</p>
 @endforelse
 </div></section>
+<div class="mt-8">@include('admin.customers.partials.missing-prices')</div>
 <div class="mt-6 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-5 text-sm text-amber-100">Customer preview is strictly read-only, expires after 20 minutes, displays a permanent banner, and records every viewed page.</div>
 </div></div>
 </x-app-layout>

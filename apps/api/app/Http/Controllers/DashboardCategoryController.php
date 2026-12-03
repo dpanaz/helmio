@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditFinding;
 use App\Models\HelmScoreSnapshot;
+use App\Services\MarketData\MissingHistoricalPriceReport;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -50,7 +51,7 @@ class DashboardCategoryController extends Controller
         ],
     ];
 
-    public function show(Request $request, string $category): View
+    public function show(Request $request, string $category, MissingHistoricalPriceReport $missingPrices): View
     {
         abort_unless(isset(self::CATEGORIES[$category]), 404);
 
@@ -82,12 +83,16 @@ class DashboardCategoryController extends Controller
             ->limit(5)
             ->get();
 
+        $showMissingPrices = $category === 'performance'
+            && (int) $request->session()->get('customer_preview.customer_user_id') === $user->id;
+
         return view('dashboard.category', [
             'categoryKey' => $category,
             'definition' => $definition,
             'category' => $categoryData,
             'calculatedFor' => $snapshot?->calculated_for_date,
             'findings' => $findings,
+            'missingPrices' => $showMissingPrices ? $missingPrices->forUser($user) : null,
         ]);
     }
 }
