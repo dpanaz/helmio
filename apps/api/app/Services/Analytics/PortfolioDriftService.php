@@ -2,6 +2,7 @@
 
 namespace App\Services\Analytics;
 
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
 use App\Models\InvestorProfile;
 use Illuminate\Support\Collection;
@@ -332,8 +333,12 @@ class PortfolioDriftService
             $accounts
             as $account
         ) {
+            $holdings = Holding::canonical(
+                $account->holdings,
+            );
+
             foreach (
-                $account->holdings
+                $holdings
                 as $holding
             ) {
                 $value =
@@ -403,7 +408,7 @@ class PortfolioDriftService
              * an explicit cash holding.
              */
             $hasExplicitCashHolding =
-                $account->holdings
+                $holdings
                     ->contains(
                         fn (
                             $holding

@@ -250,15 +250,12 @@ class PortfolioValuationGenerator
         $account->loadMissing('holdings.security');
 
         /*
-         * Brokerage syncs keep dated holding snapshots. The same provider
-         * position can therefore exist in more than one holdings row.
+         * Brokerage syncs keep dated holding snapshots. Provider position
+         * ids change between syncs, so the same security can exist in
+         * more than one holdings row.
          *
-         * Valuation generation must use only the latest row for each
-         * provider position or the portfolio will be double-counted.
-         *
-         * Manual holdings do not have a provider position ID, so they keep
-         * their own holding ID as the identity key and are never collapsed
-         * merely because they share a security.
+         * Valuation generation must use the current row for each security
+         * or the portfolio will be double-counted.
          */
         $holdings = $this->canonicalHoldings(
             $account->holdings,
@@ -800,40 +797,18 @@ class PortfolioValuationGenerator
     }
 
     /**
-     * Return one current/canonical row for each brokerage position.
+     * One current row per account and security.
      *
-     * Provider-backed holdings are de-duplicated by provider_position_id,
-     * keeping the newest snapshot row. Manual holdings remain unique by ID.
+     * Valuation walks backward from the current quantity, so an older
+     * snapshot of the same position must not be valued again.
      *
-     * @param Collection<int, Holding> $holdings
+     * @param  Collection<int, Holding>  $holdings
      * @return Collection<int, Holding>
      */
     private function canonicalHoldings(
         Collection $holdings
     ): Collection {
-        return $holdings
-            ->sortByDesc(
-                function (Holding $holding): string {
-                    $date = $holding->as_of_date
-                        ?->format('YmdHis')
-                        ?? '00000000000000';
-
-                    return sprintf(
-                        '%s-%020d',
-                        $date,
-                        $holding->id,
-                    );
-                }
-            )
-            ->unique(
-                fn (Holding $holding): string =>
-                    filled($holding->provider_position_id)
-                        ? 'provider:'
-                            .$holding->provider_position_id
-                        : 'holding:'
-                            .$holding->id
-            )
-            ->values();
+        return Holding::canonical($holdings);
     }
 
     /**

@@ -132,7 +132,9 @@ class SymbolsAndCashTest extends TestCase
             Holding::query()->create([
                 'investment_account_id' => $account->id,
                 'security_id' => $fund->id,
-                'provider_position_id' => 'vti-position',
+                'provider_position_id' => $value === 340000
+                    ? 'vti-position-dec'
+                    : 'vti-position-nov',
                 'quantity' => 100,
                 'market_value' => $value,
                 'as_of_date' => $value === 340000 ? '2026-12-01' : '2026-11-01',

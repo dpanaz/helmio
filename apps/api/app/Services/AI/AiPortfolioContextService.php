@@ -5,6 +5,7 @@ namespace App\Services\AI;
 use App\Models\AuditFinding;
 use App\Models\AuditRun;
 use App\Models\BrokerageConnection;
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
 use App\Models\User;
 use App\Services\Analytics\HelmScoreService;
@@ -120,7 +121,7 @@ class AiPortfolioContextService
         $holdings = $accounts
             ->flatMap(
                 fn (InvestmentAccount $account): Collection =>
-                    $account->holdings->map(
+                    Holding::canonical($account->holdings)->map(
                         fn ($holding): array => [
                             'account_id' => $account->id,
                             'account_name' => $account->name,

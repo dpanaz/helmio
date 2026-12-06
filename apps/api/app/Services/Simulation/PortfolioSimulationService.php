@@ -5,6 +5,7 @@ namespace App\Services\Simulation;
 use App\Data\Simulation\PortfolioChangeData;
 use App\Data\Simulation\SimulatedHoldingData;
 use App\Data\Simulation\SimulatedPortfolioData;
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
 use App\Models\User;
 
@@ -50,7 +51,7 @@ class PortfolioSimulationService
                 ?? 0
             );
 
-            foreach ($account->holdings as $holding) {
+            foreach (Holding::canonical($account->holdings) as $holding) {
                 $symbol = strtoupper(
                     trim(
                         (string) (
