@@ -3,6 +3,7 @@
 namespace App\Services\Analytics\Tax;
 
 use App\Data\Analytics\AnalyticsResult;
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
 use App\Models\InvestmentTransaction;
 use App\Models\User;
@@ -55,8 +56,10 @@ class TaxAnalyticsService
             ->get();
 
         $holdings = $accounts
-            ->pluck('holdings')
-            ->flatten()
+            ->flatMap(
+                fn (InvestmentAccount $account): Collection =>
+                    Holding::canonical($account->holdings),
+            )
             ->values();
 
         $period = [

@@ -3,6 +3,7 @@
 namespace App\Services\Analytics;
 
 use App\Models\FundConstituent;
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
 use App\Models\Security;
 use Carbon\Carbon;
@@ -31,7 +32,7 @@ class LookThroughDiversificationService
         $holdings = $accounts
             ->flatMap(
                 fn (InvestmentAccount $account): Collection =>
-                    $account->holdings
+                    Holding::canonical($account->holdings)
                         ->map(
                             fn ($holding): array => [
                                 'account_id' =>

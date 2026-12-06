@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Holding;
 use App\Models\InvestmentAccount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -94,9 +95,12 @@ class MobileAccountController extends Controller
         $value =
             $this->accountValue($account);
 
+        $holdings = Holding::canonical(
+            $account->holdings,
+        );
+
         $holdingsValue =
-            (float) $account
-                ->holdings
+            (float) $holdings
                 ->sum(
                     fn ($holding): float =>
                         max(
@@ -152,7 +156,7 @@ class MobileAccountController extends Controller
                 ),
 
             'holding_count' =>
-                $account->holdings->count(),
+                $holdings->count(),
 
             'provider' =>
                 $account->provider,
@@ -170,7 +174,7 @@ class MobileAccountController extends Controller
 
         if ($includeHoldings) {
             $data['holdings'] =
-                $account->holdings
+                $holdings
                     ->filter(
                         fn ($holding): bool =>
                             (float) (
@@ -336,8 +340,7 @@ class MobileAccountController extends Controller
          * from holdings + cash.
          */
         $holdingsValue =
-            (float) $account
-                ->holdings
+            (float) Holding::canonical($account->holdings)
                 ->sum(
                     fn ($holding): float =>
                         max(

@@ -75,6 +75,82 @@ class Holding extends Model
     }
 
     /**
+     * Current holdings for portfolio math.
+     *
+     * Sync writes a new row for each account, security, and as-of date.
+     * Provider position ids are not a stable identity: the provider can
+     * change them, and when a position id is missing the fallback hash
+     * includes the payload index. Manual rows leave the id empty, so
+     * each snapshot looked unique. Counting those rows lists one fund
+     * once per sync and inflates totals.
+     *
+     * Keep the newest as-of date for each account, the same rule as
+     * currentHoldings(), then one row per security on that date. Rows
+     * with no as-of date are unsaved or synthetic and stay distinct.
+     * Rows that are not linked to a security stay distinct too.
+     *
+     * @param  Collection<int, Holding>  $holdings
+     * @return Collection<int, Holding>
+     */
+    public static function canonical(Collection $holdings): Collection
+    {
+        $latestDateByAccount = [];
+
+        foreach ($holdings as $holding) {
+            $accountId = (int) $holding->investment_account_id;
+            $date = self::snapshotDate($holding);
+
+            if (
+                ! isset($latestDateByAccount[$accountId])
+                || $date > $latestDateByAccount[$accountId]
+            ) {
+                $latestDateByAccount[$accountId] = $date;
+            }
+        }
+
+        return $holdings
+            ->filter(
+                function (Holding $holding) use ($latestDateByAccount): bool {
+                    $accountId = (int) $holding->investment_account_id;
+
+                    return self::snapshotDate($holding)
+                        === $latestDateByAccount[$accountId];
+                },
+            )
+            ->sortByDesc(
+                fn (Holding $holding): string => sprintf(
+                    '%020d',
+                    (int) $holding->id,
+                ),
+            )
+            ->unique(
+                function (Holding $holding): string {
+                    $accountId = (int) $holding->investment_account_id;
+
+                    if ($holding->as_of_date === null) {
+                        return $accountId.':holding:'.$holding->id;
+                    }
+
+                    if ($holding->security_id !== null) {
+                        return $accountId.':security:'.$holding->security_id;
+                    }
+
+                    if (filled($holding->provider_position_id)) {
+                        return $accountId.':provider:'.$holding->provider_position_id;
+                    }
+
+                    return $accountId.':holding:'.$holding->id;
+                },
+            )
+            ->values();
+    }
+
+    private static function snapshotDate(Holding $holding): string
+    {
+        return $holding->as_of_date?->format('Y-m-d') ?? '0000-00-00';
+    }
+
+    /**
      * Restrict a holdings query to the latest available holding snapshot
      * for each investment account.
      *
@@ -82,30 +158,6 @@ class Holding extends Model
      * consumers can use this scope without accidentally summing multiple
      * daily snapshots together.
      */
-    /**
-     * One row per brokerage position, keeping the newest snapshot.
-     *
-     * @param Collection<int, Holding> $holdings
-     * @return Collection<int, Holding>
-     */
-    public static function canonical(Collection $holdings): Collection
-    {
-        return $holdings
-            ->sortByDesc(
-                function (Holding $holding): string {
-                    $date = $holding->as_of_date?->format('YmdHis') ?? '00000000000000';
-
-                    return sprintf('%s-%020d', $date, $holding->id);
-                },
-            )
-            ->unique(
-                fn (Holding $holding): string => filled($holding->provider_position_id)
-                    ? 'provider:'.$holding->provider_position_id
-                    : 'holding:'.$holding->id,
-            )
-            ->values();
-    }
-
     public function scopeCurrentSnapshot(
         Builder $query
     ): Builder {
