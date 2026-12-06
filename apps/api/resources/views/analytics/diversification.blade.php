@@ -423,13 +423,7 @@
                 </div>
             </section>
 
-            {{-- Same asset mix as the dashboard, then holdings concentration. --}}
-            @php
-                $dashboardMix = app(\App\Services\Dashboard\AllocationDonut::class)->fromMix(
-                    $assetMix['mix'] ?? [],
-                    $assetMix['holding_count'] ?? null,
-                );
-            @endphp
+            {{-- Same asset-class donut as the dashboard, then a list of invested holdings. --}}
             <section class="overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900 shadow-lg">
                 <div class="border-b border-slate-800 px-6 py-5">
                     <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
@@ -445,119 +439,32 @@
                     </p>
                 </div>
 
-                @if (! $dashboardMix['empty'])
-                    <ul class="flex flex-wrap gap-2 px-6 py-4" aria-label="Asset mix, including cash">
-                        @foreach ($dashboardMix['slices'] as $slice)
-                            <li class="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-200">
-                                <span aria-hidden="true" class="h-2.5 w-2.5 rounded-full" style="background: {{ $slice['color'] }}"></span>
-                                <span>{{ $slice['label'] }}</span>
-                                <span class="tabular-nums text-slate-400">{{ $slice['percent_label'] }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                @else
-                    <p class="px-6 py-4 text-sm text-slate-400">Connect holdings to see the asset mix.</p>
-                @endif
+                <div class="px-6 py-5">
+                    @php
+                        $diversificationOverview = $assetMix;
+                    @endphp
+                    @include('dashboard.partials.diversification-chart')
+                </div>
 
                 <div class="border-t border-slate-800 px-6 py-5">
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                Largest holdings
+                                Invested holdings only
                             </p>
 
                             <h3 class="mt-1 font-semibold text-white">
-                                Where is the invested portfolio concentrated?
+                                Largest holdings
                             </h3>
                         </div>
 
                         <p class="max-w-sm text-xs leading-5 text-slate-500">
-                            Cash is excluded, so these percentages are of invested holdings only.
+                            Cash is excluded. Each percent is a share of invested holdings, not of the whole account.
                         </p>
                     </div>
                 </div>
 
-                <div class="grid gap-6 p-5 sm:p-6 lg:grid-cols-[190px_1fr] lg:items-center">
-                    {{-- Smaller donut --}}
-                    <div class="mx-auto w-[140px] max-w-full sm:w-[150px]">
-                        @if ($chartSegments->isNotEmpty())
-                            <div class="relative aspect-square">
-                                <svg
-                                    class="h-full w-full -rotate-90"
-                                    viewBox="0 0 42 42"
-                                    role="img"
-                                    aria-label="Largest holdings, cash excluded"
-                                >
-                                    <circle
-                                        cx="21"
-                                        cy="21"
-                                        r="15.9155"
-                                        fill="transparent"
-                                        stroke="currentColor"
-                                        stroke-width="4.75"
-                                        class="text-slate-800"
-                                    />
-
-                                    @php
-                                        $chartOffset = 0.0;
-                                    @endphp
-
-                                    @foreach ($chartSegments as $index => $segment)
-                                        @php
-                                            $segmentPercent =
-                                                max(
-                                                    0,
-                                                    min(
-                                                        100,
-                                                        $segment['weight'] * 100
-                                                    )
-                                                );
-
-                                            $dashArray =
-                                                $segmentPercent . ' '
-                                                . (100 - $segmentPercent);
-
-                                            $dashOffset =
-                                                25 - $chartOffset;
-
-                                            $chartOffset +=
-                                                $segmentPercent;
-                                        @endphp
-
-                                        <circle
-                                            cx="21"
-                                            cy="21"
-                                            r="15.9155"
-                                            fill="transparent"
-                                            stroke="currentColor"
-                                            stroke-width="4.75"
-                                            stroke-dasharray="{{ $dashArray }}"
-                                            stroke-dashoffset="{{ $dashOffset }}"
-                                            class="{{ $chartStrokeClasses[$index % count($chartStrokeClasses)] }}"
-                                        />
-                                    @endforeach
-                                </svg>
-
-                                <div class="absolute inset-0 flex items-center justify-center">
-                                    <div class="text-center">
-                                        <p class="text-2xl font-semibold tracking-tight text-white">
-                                            {{ $analytics['metrics']['security_count'] ?? 0 }}
-                                        </p>
-
-                                        <p class="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                            Securities
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        @else
-                            <div class="flex aspect-square items-center justify-center rounded-full border border-slate-800 bg-slate-950 text-sm text-slate-500">
-                                No allocation data
-                            </div>
-                        @endif
-                    </div>
-
-                    {{-- Intelligence + compact legend --}}
+                <div class="p-5 sm:p-6">
                     <div class="min-w-0">
                         <div class="grid gap-3 sm:grid-cols-3">
                             <article class="rounded-xl border border-slate-800 bg-slate-950 p-4">
