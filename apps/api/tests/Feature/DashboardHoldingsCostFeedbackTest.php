@@ -193,12 +193,14 @@ class DashboardHoldingsCostFeedbackTest extends TestCase
             ->get(route('analytics.diversification'))
             ->assertOk()
             ->assertSee('Same breakdown as the dashboard')
+            ->assertSee('data-testid="allocation-donut"', false)
             ->assertSee('Asset mix, including cash')
             ->assertSee('Stocks and funds')
             ->assertDontSee('Us Equity')
             ->assertSee('Cash')
             ->assertSee('Largest holdings')
-            ->assertSee('Cash is excluded, so these percentages are of invested holdings only.');
+            ->assertSee('Each percent is a share of invested holdings, not of the whole account.')
+            ->assertDontSee('aria-label="Largest holdings, cash excluded"', false);
     }
 
     public function test_domestic_equity_is_one_bucket_and_missing_sectors_are_explained(): void
