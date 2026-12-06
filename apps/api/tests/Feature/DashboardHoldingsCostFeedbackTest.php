@@ -159,10 +159,11 @@ class DashboardHoldingsCostFeedbackTest extends TestCase
             ->assertSee('data-testid="allocation-donut"', false)
             ->assertSee('Top weight')
             ->assertSee('78%')
-            ->assertSee('Us Equity')
+            ->assertSee('Stocks and funds')
             ->assertSee('International')
             ->assertSee('2 holdings')
-            ->assertSee('Largest allocation is Us Equity at 78%')
+            ->assertDontSee('Us Equity')
+            ->assertSee('Largest allocation is Stocks and funds at 78%')
             ->assertSee('Top 3 questions to ask your advisor')
             ->assertSee('AAPL is about')
             ->assertSee('Largest sector: Technology')
@@ -193,10 +194,51 @@ class DashboardHoldingsCostFeedbackTest extends TestCase
             ->assertOk()
             ->assertSee('Same breakdown as the dashboard')
             ->assertSee('Asset mix, including cash')
-            ->assertSee('Us Equity')
+            ->assertSee('Stocks and funds')
+            ->assertDontSee('Us Equity')
             ->assertSee('Cash')
             ->assertSee('Largest holdings')
             ->assertSee('Cash is excluded, so these percentages are of invested holdings only.');
+    }
+
+    public function test_domestic_equity_is_one_bucket_and_missing_sectors_are_explained(): void
+    {
+        $user = $this->customer();
+        $account = $this->account($user, 'Taxable', 100000, 1000);
+        $tagged = Security::query()->create([
+            'symbol' => 'AAPL',
+            'name' => 'Apple Inc.',
+            'security_type' => 'stock',
+            'asset_class' => 'US Equity',
+        ]);
+        $untagged = Security::query()->create([
+            'symbol' => 'VTI',
+            'name' => 'Vanguard Total Stock Market ETF',
+            'security_type' => 'etf',
+        ]);
+        $bond = Security::query()->create([
+            'symbol' => '002824BG4',
+            'name' => 'Abbott Laboratories Note',
+            'security_type' => 'bond',
+        ]);
+        foreach ([[$tagged, 40000], [$untagged, 30000], [$bond, 20000]] as [$security, $value]) {
+            $account->holdings()->create([
+                'security_id' => $security->id,
+                'quantity' => 10,
+                'market_value' => $value,
+                'as_of_date' => now()->toDateString(),
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('analytics.diversification'))
+            ->assertOk()
+            ->assertSee('Stocks and funds')
+            ->assertSee('Bonds')
+            ->assertDontSee('Us Equity')
+            ->assertSee('Not enough sector data')
+            ->assertSee('Sector tags cover too little of the portfolio to score.')
+            ->assertSee('sector concentration was not fully scored');
     }
 
     public function test_diversification_chart_explains_an_empty_portfolio(): void

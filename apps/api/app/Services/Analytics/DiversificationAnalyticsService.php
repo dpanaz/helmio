@@ -1109,12 +1109,25 @@ class DiversificationAnalyticsService
         };
 
         if ($primaryFinding === null) {
+            $coverageNote = collect($findings)
+                ->first(
+                    fn (array $finding): bool => in_array(
+                        $finding['code'] ?? '',
+                        [
+                            'limited_sector_classification_coverage',
+                            'limited_asset_class_classification_coverage',
+                        ],
+                        true,
+                    ),
+                );
+
             return [
                 'headline' =>
                     $headline,
 
                 'message' =>
-                    'No material concentration concerns were identified using the current invested holdings and available classifications.',
+                    $coverageNote['message']
+                    ?? 'No material concentration concerns were identified using the current invested holdings and available classifications.',
 
                 'primary_driver' =>
                     null,

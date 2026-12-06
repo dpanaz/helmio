@@ -211,7 +211,8 @@
          * Donut chart data.
          *
          * Show the six largest invested securities individually and
-         * combine the remainder into "Other" so the chart stays readable.
+         * combine the remainder so the chart stays readable. The remainder
+         * is not the asset-class group named Other.
          * Cash is already excluded by DiversificationAnalyticsService.
          */
         $chartSecurities = collect($analytics['securities'] ?? []);
@@ -236,7 +237,7 @@
 
         if ($chartOtherWeight > 0.001) {
             $chartSegments->push([
-                'label' => 'Other',
+                'label' => 'All other holdings',
                 'weight' => $chartOtherWeight,
             ]);
         }
@@ -604,10 +605,17 @@
                                             $analytics['metrics']['largest_sector_weight'] * 100,
                                             1
                                         ) }}%
+                                    @elseif (($analytics['metrics']['sector_coverage_rate'] ?? 1) < 0.80)
+                                        <span class="text-lg text-slate-300">Not enough sector data</span>
                                     @else
                                         —
                                     @endif
                                 </p>
+                                @if (! isset($analytics['metrics']['largest_sector_weight']) && ($analytics['metrics']['sector_coverage_rate'] ?? 1) < 0.80)
+                                    <p class="mt-1 text-xs leading-5 text-slate-500">
+                                        Sector tags cover too little of the portfolio to score.
+                                    </p>
+                                @endif
                             </article>
                         </div>
 

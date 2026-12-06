@@ -177,7 +177,11 @@ class DiversificationOverview
             $type = 'mutual_fund';
         }
 
-        if (str_contains($asset, 'international')) {
+        if (
+            str_contains($asset, 'international')
+            || str_contains($asset, 'global')
+            || str_contains($asset, 'emerging')
+        ) {
             return 'International';
         }
 
@@ -185,13 +189,56 @@ class DiversificationOverview
             return 'Bonds';
         }
 
-        if ($type === 'etf' || $type === 'mutual_fund' || str_contains($asset, 'equity') || $type === 'stock') {
-            return filled($assetClass) ? str($assetClass)->replace('_', ' ')->title()->toString() : 'Stocks and funds';
+        if ($this->isDomesticOrUntaggedEquity($type, $asset)) {
+            return 'Stocks and funds';
+        }
+
+        if ($type === 'etf' || $type === 'mutual_fund' || $type === 'stock' || str_contains($asset, 'equity')) {
+            return filled($assetClass)
+                ? $this->className((string) $assetClass)
+                : 'Stocks and funds';
         }
 
         return filled($assetClass)
-            ? str($assetClass)->replace('_', ' ')->title()->toString()
+            ? $this->className((string) $assetClass)
             : 'Other';
+    }
+
+    /**
+     * Provider asset classes such as "US Equity" are the same domestic
+     * equity bucket as a fund whose asset class was left blank. Keeping
+     * the raw string splits one book into "Us Equity" and "Stocks and funds".
+     */
+    private function isDomesticOrUntaggedEquity(string $type, string $asset): bool
+    {
+        $equityType = in_array($type, ['etf', 'mutual_fund', 'stock'], true);
+
+        if ($asset === '') {
+            return $equityType;
+        }
+
+        $normalized = str_replace(['_', '.'], [' ', ''], $asset);
+        $normalized = trim((string) preg_replace('/\s+/', ' ', $normalized));
+
+        return in_array($normalized, [
+            'equity',
+            'equities',
+            'stock',
+            'stocks',
+            'us equity',
+            'us equities',
+            'us stock',
+            'us stocks',
+            'domestic equity',
+            'united states equity',
+        ], true);
+    }
+
+    private function className(string $assetClass): string
+    {
+        $label = str($assetClass)->replace('_', ' ')->title()->toString();
+
+        return str_replace(['Us ', 'U.s. '], ['US ', 'U.S. '], $label);
     }
 
     private function geography(?string $assetClass, ?string $category): ?string
