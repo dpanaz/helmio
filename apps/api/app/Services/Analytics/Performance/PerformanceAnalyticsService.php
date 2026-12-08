@@ -15,8 +15,7 @@ class PerformanceAnalyticsService
         private readonly TimeWeightedReturnService $timeWeightedReturnService,
         private readonly BenchmarkSeriesService $benchmarkSeriesService,
         private readonly PortfolioCashFlowService $portfolioCashFlowService,
-    ) {
-    }
+    ) {}
 
     public function analyze(
         User $user,
@@ -41,12 +40,11 @@ class PerformanceAnalyticsService
          */
         $valuations = $valuations
             ->filter(
-                fn (PortfolioValuation $valuation): bool =>
-                    (bool) data_get(
-                        $valuation->metadata,
-                        'has_invested_positions',
-                        false,
-                    ),
+                fn (PortfolioValuation $valuation): bool => (bool) data_get(
+                    $valuation->metadata,
+                    'has_invested_positions',
+                    false,
+                ),
             )
             ->values();
 
@@ -61,39 +59,16 @@ class PerformanceAnalyticsService
          * creating a fake gain or loss. Treat that as insufficient data
          * instead of publishing a misleading return.
          */
-        $missingHistoricalPriceCount =
-            $valuations->sum(
-                function (
-                    PortfolioValuation $valuation
-                ): int {
-                    return (int) data_get(
-                        $valuation->metadata,
-                        'missing_historical_price_count',
-                        0,
-                    );
-                },
-            );
+        $missingPriceGap = $this->missingPriceGap($valuations);
 
-        if ($missingHistoricalPriceCount > 0) {
+        if ($missingPriceGap['total'] > 0) {
             return $this->insufficientDataResult(
-                sprintf(
-                    'Performance cannot be calculated because %d holding valuation%s %s missing historical security prices. Backfill the missing price history and regenerate portfolio valuations.',
-                    $missingHistoricalPriceCount,
-                    $missingHistoricalPriceCount === 1 ? '' : 's',
-                    $missingHistoricalPriceCount === 1 ? 'is' : 'are',
-                ),
+                $missingPriceGap['message'],
                 warnings: [
                     [
-                        'code' =>
-                            'missing_security_prices',
+                        'code' => 'missing_security_prices',
 
-                        'message' =>
-                            sprintf(
-                                '%d holding valuation%s %s missing historical security prices.',
-                                $missingHistoricalPriceCount,
-                                $missingHistoricalPriceCount === 1 ? '' : 's',
-                                $missingHistoricalPriceCount === 1 ? 'is' : 'are',
-                            ),
+                        'message' => $missingPriceGap['warning'],
                     ],
                 ],
             );
@@ -125,9 +100,8 @@ class PerformanceAnalyticsService
                         $this->portfolioCashFlowService
                             ->forUserOnDate(
                                 user: $user,
-                                date:
-                                    $valuation
-                                        ->valuation_date,
+                                date: $valuation
+                                    ->valuation_date,
                             );
 
                     $valuation->setAttribute(
@@ -156,8 +130,7 @@ class PerformanceAnalyticsService
             ->sum(
                 fn (
                     PortfolioValuation $valuation
-                ): float =>
-                    (float) $valuation->net_cash_flow
+                ): float => (float) $valuation->net_cash_flow
             );
 
         $timeWeightedResult =
@@ -227,21 +200,18 @@ class PerformanceAnalyticsService
 
             'score' => $score,
 
-            'label' =>
-                $score !== null
+            'label' => $score !== null
                     ? $this->scoreLabel($score)
                     : 'Insufficient data',
 
             'period' => [
-                'start_date' =>
-                    $firstValuation
-                        ->valuation_date
-                        ->toDateString(),
+                'start_date' => $firstValuation
+                    ->valuation_date
+                    ->toDateString(),
 
-                'end_date' =>
-                    $lastValuation
-                        ->valuation_date
-                        ->toDateString(),
+                'end_date' => $lastValuation
+                    ->valuation_date
+                    ->toDateString(),
 
                 'days' => $actualDays,
             ],
@@ -262,29 +232,23 @@ class PerformanceAnalyticsService
                     2
                 ),
 
-                'return' =>
-                    $this->roundRate(
-                        $portfolioReturn
-                    ),
+                'return' => $this->roundRate(
+                    $portfolioReturn
+                ),
 
-                'annualized_return' =>
-                    $this->roundRate(
-                        $annualizedPortfolioReturn
-                    ),
+                'annualized_return' => $this->roundRate(
+                    $annualizedPortfolioReturn
+                ),
 
-                'return_method' =>
-                    'time_weighted',
+                'return_method' => 'time_weighted',
 
-                'valuation_count' =>
-                    $valuations->count(),
+                'valuation_count' => $valuations->count(),
 
-                'subperiod_count' =>
-                    $timeWeightedResult[
+                'subperiod_count' => $timeWeightedResult[
                         'subperiod_count'
                     ],
 
-                'skipped_subperiod_count' =>
-                    $timeWeightedResult[
+                'skipped_subperiod_count' => $timeWeightedResult[
                         'skipped_subperiod_count'
                     ],
             ],
@@ -294,89 +258,72 @@ class PerformanceAnalyticsService
                 'name' => $benchmark?->name,
                 'symbol' => $benchmark?->symbol,
 
-                'return' =>
-                    $this->roundRate(
-                        $benchmarkReturn
-                    ),
+                'return' => $this->roundRate(
+                    $benchmarkReturn
+                ),
 
-                'annualized_return' =>
-                    $this->roundRate(
-                        $annualizedBenchmarkReturn
-                    ),
+                'annualized_return' => $this->roundRate(
+                    $annualizedBenchmarkReturn
+                ),
 
-                'data_points' =>
-                    $benchmarkSeriesResult[
-                        'data_points'
-                    ],
+                'data_points' => $benchmarkSeriesResult[
+                    'data_points'
+                ],
 
-                'missing_price_count' =>
-                    $benchmarkSeriesResult[
-                        'missing_price_count'
-                    ],
+                'missing_price_count' => $benchmarkSeriesResult[
+                    'missing_price_count'
+                ],
 
-                'stale_price_count' =>
-                    $benchmarkSeriesResult[
-                        'stale_price_count'
-                    ],
+                'stale_price_count' => $benchmarkSeriesResult[
+                    'stale_price_count'
+                ],
             ],
 
             'comparison' => [
-                'alpha' =>
-                    $this->roundRate($alpha),
+                'alpha' => $this->roundRate($alpha),
 
-                'opportunity_cost' =>
-                    $opportunityCost === null
-                        ? null
-                        : round(
-                            $opportunityCost,
-                            2
-                        ),
+                'opportunity_cost' => $opportunityCost === null
+                    ? null
+                    : round(
+                        $opportunityCost,
+                        2
+                    ),
 
-                'outperformed_benchmark' =>
-                    $alpha === null
-                        ? null
-                        : $alpha > 0,
+                'outperformed_benchmark' => $alpha === null
+                    ? null
+                    : $alpha > 0,
             ],
 
-            'chart' =>
-                $this->buildComparisonChart(
-                    valuations: $valuations,
-                    benchmarkSeries:
-                        $benchmarkSeriesResult[
-                            'series'
-                        ],
-                ),
+            'chart' => $this->buildComparisonChart(
+                valuations: $valuations,
+                benchmarkSeries: $benchmarkSeriesResult[
+                        'series'
+                    ],
+            ),
 
-            'daily_returns' =>
-                $timeWeightedResult['subperiods'],
+            'daily_returns' => $timeWeightedResult['subperiods'],
 
             'data_quality' => [
-                'has_sufficient_portfolio_history' =>
-                    true,
+            'has_sufficient_portfolio_history' => true,
 
-                'has_benchmark_data' =>
-                    $benchmarkSeriesResult[
-                        'data_points'
-                    ] >= 2,
+            'has_benchmark_data' => $benchmarkSeriesResult[
+                    'data_points'
+                ] >= 2,
 
-                'warnings' =>
-                    array_merge(
-                        $this->buildWarnings(
-                            valuations: $valuations,
-                            benchmark: $benchmark,
-                            benchmarkSeriesResult:
-                                $benchmarkSeriesResult,
-                            timeWeightedResult:
-                                $timeWeightedResult,
-                        ),
-                        $benchmarkSeriesResult[
-                            'warnings'
-                        ],
-                    ),
+            'warnings' => array_merge(
+                $this->buildWarnings(
+                    valuations: $valuations,
+                    benchmark: $benchmark,
+                    benchmarkSeriesResult: $benchmarkSeriesResult,
+                    timeWeightedResult: $timeWeightedResult,
+                ),
+                $benchmarkSeriesResult[
+                    'warnings'
+                ],
+            ),
             ],
 
-            'formula_version' =>
-                'performance-0.3.0',
+            'formula_version' => 'performance-0.3.0',
         ];
     }
 
@@ -418,48 +365,41 @@ class PerformanceAnalyticsService
                     );
 
                 return [
-                    'date' =>
-                        $valuation
-                            ->valuation_date
-                            ->toDateString(),
+                    'date' => $valuation
+                        ->valuation_date
+                        ->toDateString(),
 
-                    'portfolio_value' =>
-                        round(
-                            $valuation->total_value,
-                            2
-                        ),
+                    'portfolio_value' => round(
+                        $valuation->total_value,
+                        2
+                    ),
 
-                    'portfolio_index' =>
-                        $portfolioIndex === null
+                    'portfolio_index' => $portfolioIndex === null
                             ? null
                             : round(
                                 $portfolioIndex,
                                 6
                             ),
 
-                    'benchmark_index' =>
-                        data_get(
-                            $benchmarkPoint,
-                            'indexed_value'
-                        ),
+                    'benchmark_index' => data_get(
+                        $benchmarkPoint,
+                        'indexed_value'
+                    ),
 
-                    'benchmark_price' =>
-                        data_get(
-                            $benchmarkPoint,
-                            'price'
-                        ),
+                    'benchmark_price' => data_get(
+                        $benchmarkPoint,
+                        'price'
+                    ),
 
-                    'benchmark_price_date' =>
-                        data_get(
-                            $benchmarkPoint,
-                            'price_date'
-                        ),
+                    'benchmark_price_date' => data_get(
+                        $benchmarkPoint,
+                        'price_date'
+                    ),
 
-                    'benchmark_price_age_days' =>
-                        data_get(
-                            $benchmarkPoint,
-                            'price_age_days'
-                        ),
+                    'benchmark_price_age_days' => data_get(
+                        $benchmarkPoint,
+                        'price_age_days'
+                    ),
                 ];
             })
             ->values()
@@ -476,31 +416,25 @@ class PerformanceAnalyticsService
 
         if ($valuations->count() < 12) {
             $warnings[] = [
-                'code' =>
-                    'limited_portfolio_history',
+                'code' => 'limited_portfolio_history',
 
-                'message' =>
-                    'Performance history contains fewer than 12 valuation points.',
+                'message' => 'Performance history contains fewer than 12 valuation points.',
             ];
         }
 
         if ($benchmark === null) {
             $warnings[] = [
-                'code' =>
-                    'benchmark_not_selected',
+                'code' => 'benchmark_not_selected',
 
-                'message' =>
-                    'Select a benchmark to calculate relative performance.',
+                'message' => 'Select a benchmark to calculate relative performance.',
             ];
         } elseif (
             $benchmarkSeriesResult['data_points'] < 2
         ) {
             $warnings[] = [
-                'code' =>
-                    'insufficient_benchmark_history',
+                'code' => 'insufficient_benchmark_history',
 
-                'message' =>
-                    'The selected benchmark does not have enough price history.',
+                'message' => 'The selected benchmark does not have enough price history.',
             ];
         }
 
@@ -515,11 +449,9 @@ class PerformanceAnalyticsService
                 ];
 
             $warnings[] = [
-                'code' =>
-                    'skipped_return_subperiods',
+                'code' => 'skipped_return_subperiods',
 
-                'message' =>
-                    "{$count} return subperiod(s) were skipped because the beginning portfolio value was invalid.",
+                'message' => "{$count} return subperiod(s) were skipped because the beginning portfolio value was invalid.",
             ];
         }
 
@@ -538,11 +470,9 @@ class PerformanceAnalyticsService
 
         if ($missingHistoricalPriceCount > 0) {
             $warnings[] = [
-                'code' =>
-                    'missing_security_prices',
+                'code' => 'missing_security_prices',
 
-                'message' =>
-                    "{$missingHistoricalPriceCount} holding valuation(s) used fallback values because historical security prices were unavailable.",
+                'message' => "{$missingHistoricalPriceCount} holding valuation(s) used fallback values because historical security prices were unavailable.",
             ];
         }
 
@@ -561,11 +491,9 @@ class PerformanceAnalyticsService
 
         if ($unknownTransactionCount > 0) {
             $warnings[] = [
-                'code' =>
-                    'unknown_transaction_types',
+                'code' => 'unknown_transaction_types',
 
-                'message' =>
-                    "{$unknownTransactionCount} transaction(s) could not be classified for cash-flow analysis.",
+                'message' => "{$unknownTransactionCount} transaction(s) could not be classified for cash-flow analysis.",
             ];
         }
 
@@ -575,8 +503,7 @@ class PerformanceAnalyticsService
     private function emptyBenchmarkSeriesResult(): array
     {
         return [
-            'status' =>
-                'insufficient_data',
+            'status' => 'insufficient_data',
 
             'series' => [],
 
@@ -592,13 +519,73 @@ class PerformanceAnalyticsService
         ];
     }
 
+    /**
+     * A valuation stores how many holdings lacked a price that day.
+     * Adding those daily counts across a year looks like thousands of
+     * holdings. Report the worst day and how many days are affected.
+     *
+     * @param  Collection<int, PortfolioValuation>  $valuations
+     * @return array{total: int, message: string, warning: string}
+     */
+    private function missingPriceGap(Collection $valuations): array
+    {
+        $dailyMissing = $valuations->map(
+            fn (PortfolioValuation $valuation): int => (int) data_get(
+                $valuation->metadata,
+                'missing_historical_price_count',
+                0,
+            ),
+        );
+
+        $total = (int) $dailyMissing->sum();
+        $days = $dailyMissing->filter(
+            fn (int $count): bool => $count > 0,
+        )->count();
+        $peak = (int) ($dailyMissing->max() ?? 0);
+
+        $holdingLabel = $peak === 1 ? 'holding is' : 'holdings are';
+        $dayLabel = $days === 1 ? 'valuation day' : 'valuation days';
+        $repeated = $total > $peak
+            ? sprintf(
+                ' That adds up to %d missing prices across those days, not %d separate holdings.',
+                $total,
+                $total,
+            )
+            : '';
+
+        $message = sprintf(
+            'Performance cannot be calculated because %d %s missing a historical price on the worst day in this range. That gap appears on %d %s.%s Backfill the missing price history and regenerate portfolio valuations.',
+            $peak,
+            $holdingLabel,
+            $days,
+            $dayLabel,
+            $repeated,
+        );
+
+        $warning = sprintf(
+            '%d holding%s %s missing a historical price on the worst day. %d valuation day%s %s affected, %d missing prices in total.',
+            $peak,
+            $peak === 1 ? '' : 's',
+            $peak === 1 ? 'is' : 'are',
+            $days,
+            $days === 1 ? '' : 's',
+            $days === 1 ? 'is' : 'are',
+            $total,
+        );
+
+        return [
+            'total' => $total,
+            'message' => $message,
+            'warning' => $warning,
+        ];
+    }
+
     private function insufficientDataResult(
         string $message,
         array $warnings = [],
     ): array {
         return [
-            'status' =>
-                'insufficient_data',
+            'status' => 'insufficient_data',
 
             'message' => $message,
 
@@ -610,28 +597,22 @@ class PerformanceAnalyticsService
             'daily_returns' => [],
 
             'data_quality' => [
-                'has_sufficient_portfolio_history' =>
-                    false,
+                'has_sufficient_portfolio_history' => false,
 
-                'has_benchmark_data' =>
-                    false,
+                'has_benchmark_data' => false,
 
-                'warnings' =>
-                    $warnings !== []
+                'warnings' => $warnings !== []
                         ? $warnings
                         : [
                             [
-                                'code' =>
-                                    'insufficient_portfolio_history',
+                                'code' => 'insufficient_portfolio_history',
 
-                                'message' =>
-                                    $message,
+                                'message' => $message,
                             ],
                         ],
             ],
 
-            'formula_version' =>
-                'performance-0.3.0',
+            'formula_version' => 'performance-0.3.0',
         ];
     }
 
